@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probability from Tables Explorer</title>
+
+<style>
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    margin:20px;
+    background:#f5f6fa;
+}
+
+h1{
+    text-align:center;
+}
+
+.container{
+    display:flex;
+    gap:25px;
+    flex-wrap:wrap;
+}
+
+.controls{
+    width:300px;
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.12);
+}
+
+.output{
+    flex:1;
+    min-width:500px;
+}
+
+label{
+    display:block;
+    margin-top:12px;
+    font-weight:bold;
+}
+
+select{
+    width:100%;
+    padding:8px;
+    margin-top:4px;
+}
+
+.notation{
+    margin-top:20px;
+    padding-top:12px;
+    border-top:1px solid #ddd;
+    line-height:1.8;
+}
+
+table{
+    width:100%;
+    max-width:700px;
+    border-collapse:collapse;
+    background:white;
+}
+
+th,td{
+    border:1px solid #ccc;
+    text-align:center;
+    padding:10px;
+}
+
+input{
+    width:60px;
+    text-align:center;
+    font-size:16px;
+}
+
+.result{
+    margin-top:20px;
+    padding:15px;
+    background:white;
+    border-radius:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.12);
+}
+
+.blue{
+    background:#4F81BD !important;
+    color:white;
+}
+
+.gold{
+    background:#F2C14E !important;
+}
+
+.green{
+    background:#59A14F !important;
+    color:white;
+}
+
+.gray{
+    background:#E5E7EB;
+}
+
+.formula{
+    font-size:1.1rem;
+    margin-top:10px;
+}
+
+.value{
+    font-size:1.8rem;
+    font-weight:bold;
+    color:#2c6fbb;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<h1>Probability from Tables Explorer</h1>
+
+<div class="container">
+
+<div class="controls">
+
+<label>Operation</label>
+<select id="operation">
+    <option>Probability</option>
+    <option>Complement</option>
+    <option>AND</option>
+    <option>OR</option>
+    <option>Conditional</option>
+</select>
+
+<label>Event A</label>
+<select id="eventA">
+    <option>Tutored</option>
+    <option>Not Tutored</option>
+    <option>Passed</option>
+    <option>Failed</option>
+</select>
+
+<div id="eventBControl" hidden>
+    <label>Event B</label>
+    <select id="eventB">
+        <option>Passed</option>
+        <option>Failed</option>
+        <option>Tutored</option>
+        <option>Not Tutored</option>
+    </select>
+</div>
+
+<div class="notation" aria-label="Probability notation">
+    <strong>Notation</strong>
+    <div id="notationValue">P(A)</div>
+</div>
+
+</div>
+
+
+<div class="output">
+
+<table id="probTable">
+
+<tr>
+<th></th>
+<th>Passed</th>
+<th>Failed</th>
+<th>Total</th>
+</tr>
+
+<tr>
+<th>Tutored</th>
+<td id="c11"><input type="number" id="tp" value="24"></td>
+<td id="c12"><input type="number" id="tf" value="6"></td>
+<td id="r1"></td>
+</tr>
+
+<tr>
+<th>Not Tutored</th>
+<td id="c21"><input type="number" id="np" value="18"></td>
+<td id="c22"><input type="number" id="nf" value="12"></td>
+<td id="r2"></td>
+</tr>
+
+<tr>
+<th>Total</th>
+<td id="c1"></td>
+<td id="c2"></td>
+<td id="grand"></td>
+</tr>
+
+</table>
+
+<div class="result">
+
+<h2>Calculation</h2>
+
+<div id="description"></div>
+<div class="formula" id="formula"></div>
+<div class="value" id="answer"></div>
+
+</div>
+
+</div>
+</div>
+
+
+<script>
+
+const op = document.getElementById('operation');
+const eventA = document.getElementById('eventA');
+const eventB = document.getElementById('eventB');
+const eventBControl = document.getElementById('eventBControl');
+const notationValue = document.getElementById('notationValue');
+
+const notationByOperation={
+    Probability:"P(A)",
+    Complement:"P(~A)",
+    AND:"P(A ∩ B)",
+    OR:"P(A ∪ B)",
+    Conditional:"P(A | B)"
+};
+
+document.querySelectorAll('input').forEach(i=>{
+    i.addEventListener('input',update);
+});
+
+op.addEventListener('change',update);
+eventA.addEventListener('change',update);
+eventB.addEventListener('change',update);
+
+function getCounts(){
+
+    return{
+        TP:+document.getElementById('tp').value || 0,
+        TF:+document.getElementById('tf').value || 0,
+        NP:+document.getElementById('np').value || 0,
+        NF:+document.getElementById('nf').value || 0
+    };
+}
+
+function updateTotals(){
+
+    const d=getCounts();
+
+    const r1=d.TP+d.TF;
+    const r2=d.NP+d.NF;
+
+    const c1=d.TP+d.NP;
+    const c2=d.TF+d.NF;
+
+    const total=r1+r2;
+
+    r1Cell.textContent=r1;
+    r2Cell.textContent=r2;
+
+    c1Cell.textContent=c1;
+    c2Cell.textContent=c2;
+
+    grandCell.textContent=total;
+
+    return {r1,r2,c1,c2,total,d};
+}
+
+const r1Cell=document.getElementById('r1');
+const r2Cell=document.getElementById('r2');
+const c1Cell=document.getElementById('c1');
+const c2Cell=document.getElementById('c2');
+const grandCell=document.getElementById('grand');
+
+function clearHighlights(){
+
+    document.querySelectorAll('td').forEach(td=>{
+        td.classList.remove(
+            'blue','gold','green','gray'
+        );
+    });
+}
+
+function cell(row,col){
+
+    return document.getElementById(`c${row}${col}`);
+}
+
+function probabilityOf(event,data){
+
+    let count=0;
+
+    switch(event){
+
+        case "Tutored":
+            count=data.d.TP+data.d.TF;
+            break;
+
+        case "Not Tutored":
+            count=data.d.NP+data.d.NF;
+            break;
+
+        case "Passed":
+            count=data.d.TP+data.d.NP;
+            break;
+
+        case "Failed":
+            count=data.d.TF+data.d.NF;
+            break;
+
+    }
+
+    return count;
+}
+
+function update(){
+
+    clearHighlights();
+
+    const A=eventA.value;
+    const B=eventB.value;
+
+    const opValue=op.value;
+    eventBControl.hidden =
+        opValue==="Probability" || opValue==="Complement";
+    notationValue.textContent=notationByOperation[opValue];
+
+    const data=updateTotals();
+
+    const total=data.total;
+
+    let numerator=0;
+    let formula="";
+    let description="";
+
+    if(opValue==="Probability"){
+
+        numerator=probabilityOf(A,data);
+
+        highlightSingleEvent(A);
+
+        formula=`P(${A}) = ${numerator}/${total}`;
+        description="Probability of Event A";
+
+    }
+
+    else if(opValue==="Complement"){
+
+        numerator=total-probabilityOf(A,data);
+
+        highlightComplement(A);
+
+        formula=`P(Not ${A}) = ${numerator}/${total}`;
+        description="Complement of Event A";
+
+    }
+
+    else if(opValue==="AND"){
+
+        numerator=intersection(A,B,data);
+
+        highlightIntersection(A,B);
+
+        formula=`P(${A} ∩ ${B}) = ${numerator}/${total}`;
+        description="Intersection";
+
+    }
+
+    else if(opValue==="OR"){
+
+        const a=probabilityOf(A,data);
+        const b=probabilityOf(B,data);
+        const inter=intersection(A,B,data);
+
+        numerator=a+b-inter;
+
+        highlightUnion(A,B);
+
+        formula=`P(${A} ∪ ${B}) = (${a}+${b}-${inter})/${total}`;
+        description="Union";
+
+    }
+
+    else if(opValue==="Conditional"){
+
+        const inter=intersection(A,B,data);
+        const denom=probabilityOf(B,data);
+
+        highlightConditional(A,B);
+
+        document.getElementById("formula").innerHTML=
+            `P(${A}|${B}) = ${inter}/${denom}`;
+
+        document.getElementById("answer").innerHTML=
+            denom===0 ? "Undefined" :
+            (inter/denom).toFixed(4);
+
+        document.getElementById("description").innerHTML=
+            "Conditional Probability";
+
+        return;
+    }
+
+    document.getElementById('description').innerHTML=description;
+    document.getElementById('formula').innerHTML=formula;
+
+    document.getElementById('answer').innerHTML=
+        total===0 ? "0" :
+        (numerator/total).toFixed(4);
+}
+
+function intersection(A,B,data){
+
+    const cells = [
+        ["Tutored","Passed",data.d.TP],
+        ["Tutored","Failed",data.d.TF],
+        ["Not Tutored","Passed",data.d.NP],
+        ["Not Tutored","Failed",data.d.NF]
+    ];
+
+    let total=0;
+
+    cells.forEach(c=>{
+
+        const row=c[0];
+        const col=c[1];
+        const value=c[2];
+
+        if(matches(row,col,A) &&
+           matches(row,col,B))
+           total+=value;
+
+    });
+
+    return total;
+}
+
+function matches(row,col,event){
+
+    return row===event || col===event;
+}
+
+function highlightSingleEvent(event){
+
+    if(event==="Tutored"){
+        cell(1,1).classList.add('blue');
+        cell(1,2).classList.add('blue');
+    }
+
+    if(event==="Not Tutored"){
+        cell(2,1).classList.add('blue');
+        cell(2,2).classList.add('blue');
+    }
+
+    if(event==="Passed"){
+        cell(1,1).classList.add('blue');
+        cell(2,1).classList.add('blue');
+    }
+
+    if(event==="Failed"){
+        cell(1,2).classList.add('blue');
+        cell(2,2).classList.add('blue');
+    }
+}
+
+function highlightComplement(event){
+
+    const complements={
+        "Tutored":"Not Tutored",
+        "Not Tutored":"Tutored",
+        "Passed":"Failed",
+        "Failed":"Passed"
+    };
+
+    highlightSingleEvent(complements[event]);
+}
+
+function highlightIntersection(A,B){
+
+    const mappings=[
+        ["Tutored","Passed",cell(1,1)],
+        ["Tutored","Failed",cell(1,2)],
+        ["Not Tutored","Passed",cell(2,1)],
+        ["Not Tutored","Failed",cell(2,2)]
+    ];
+
+    mappings.forEach(m=>{
+        if(matches(m[0],m[1],A) &&
+           matches(m[0],m[1],B))
+            m[2].classList.add('green');
+    });
+}
+
+function highlightUnion(A,B){
+
+    const mappings=[
+        ["Tutored","Passed",cell(1,1)],
+        ["Tutored","Failed",cell(1,2)],
+        ["Not Tutored","Passed",cell(2,1)],
+        ["Not Tutored","Failed",cell(2,2)]
+    ];
+
+    mappings.forEach(m=>{
+
+        const inA=matches(m[0],m[1],A);
+        const inB=matches(m[0],m[1],B);
+
+        if(inA && inB)
+            m[2].classList.add('green');
+        else if(inA)
+            m[2].classList.add('blue');
+        else if(inB)
+            m[2].classList.add('gold');
+    });
+}
+
+function highlightConditional(A,B){
+
+    highlightSingleEvent(B);
+
+    const mappings=[
+        ["Tutored","Passed",cell(1,1)],
+        ["Tutored","Failed",cell(1,2)],
+        ["Not Tutored","Passed",cell(2,1)],
+        ["Not Tutored","Failed",cell(2,2)]
+    ];
+
+    mappings.forEach(m=>{
+
+        if(matches(m[0],m[1],A) &&
+           matches(m[0],m[1],B))
+        {
+            m[2].classList.remove('blue');
+            m[2].classList.add('green');
+        }
+    });
+}
+
+update();
+
+</script>
+
+</body>
+</html>
