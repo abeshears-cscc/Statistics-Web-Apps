@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probability Spinner Explorer</title>
+
+<style>
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    margin:20px;
+    background:#f4f6f9;
+    color:#222;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:10px;
+}
+
+.container{
+    display:grid;
+    grid-template-columns:450px 1fr;
+    gap:25px;
+    max-width:1300px;
+    margin:auto;
+}
+
+.container[hidden]{
+    display:none;
+}
+
+.tab-list{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    max-width:1300px;
+    margin:20px auto;
+    border-bottom:2px solid #d5dbe2;
+}
+
+.tab-button{
+    padding:12px 18px;
+    border:0;
+    border-bottom:3px solid transparent;
+    border-radius:6px 6px 0 0;
+    color:#44515e;
+    background:transparent;
+}
+
+.tab-button[aria-selected="true"]{
+    border-bottom-color:#00B140;
+    color:#002E5D;
+    background:white;
+}
+
+.tab-button:hover{
+    background:#e9eef3;
+}
+
+.panel{
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.15);
+}
+
+#wheelContainer{
+    position:relative;
+    width:400px;
+    height:400px;
+    margin:25px auto 0;
+}
+
+#complementWheelContainer{
+    position:relative;
+    width:400px;
+    height:400px;
+    margin:25px auto 0;
+}
+
+#complementWheel{
+    transition:transform 4s cubic-bezier(.17,.67,.18,1);
+}
+
+#orWheelContainer{
+    position:relative;
+    width:400px;
+    height:400px;
+    margin:25px auto 0;
+}
+
+#orWheel{
+    transition:transform 4s cubic-bezier(.17,.67,.18,1);
+}
+
+#andWheelContainer{
+    position:relative;
+    width:400px;
+    height:400px;
+    margin:25px auto 0;
+}
+
+#andWheel{
+    transition:transform 4s cubic-bezier(.17,.67,.18,1);
+}
+
+.or-legend{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    margin-top:15px;
+}
+
+.or-legend-item{
+    display:flex;
+    align-items:center;
+    gap:7px;
+}
+
+.or-swatch{
+    width:16px;
+    height:16px;
+    flex:none;
+    border-radius:3px;
+}
+
+.or-a-swatch{background:#4F81BD}
+.or-b-swatch{background:#F2C14E}
+.or-both-swatch{background:#59A14F}
+.or-neither-swatch{background:#E5E7EB}
+
+#conditionalWheelContainer{
+    position:relative;
+    width:min(400px,100%);
+    aspect-ratio:1;
+    margin:25px auto 0;
+}
+
+.conditional-wheel{
+    display:block;
+    width:100%;
+    height:100%;
+    transform-origin:50% 50%;
+    transition:transform 4s cubic-bezier(.17,.67,.18,1);
+}
+
+.conditional-wheel path{
+    transition:opacity .6s ease,filter .3s ease;
+}
+
+.conditional-wheel text{
+    transition:opacity .6s ease;
+}
+
+.conditional-faded{
+    opacity:.12;
+}
+
+.conditional-condition-highlight{
+    animation:conditionalPulse .65s ease-in-out 2;
+}
+
+.conditional-favorable-outline{
+    fill:none;
+    stroke:#002E5D;
+    stroke-width:4;
+    stroke-linejoin:round;
+    stroke-linecap:round;
+    pointer-events:none;
+    animation:conditionalPulse .65s ease-in-out 3;
+}
+
+#conditionalWheelContainer.expanding{
+    animation:conditionalExpand .65s ease-out;
+}
+
+.conditional-message{
+    min-height:1.5em;
+    font-weight:bold;
+    color:#002E5D;
+}
+
+@keyframes conditionalPulse{
+    50%{filter:brightness(1.35)}
+}
+
+@keyframes conditionalExpand{
+    from{transform:scale(.88)}
+    to{transform:scale(1)}
+}
+
+#wheel{
+    transition:transform 4s cubic-bezier(.17,.67,.18,1);
+}
+
+.pointer{
+    position:absolute;
+    top:-20px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0;
+    height:0;
+    z-index:1;
+
+    border-left:20px solid transparent;
+    border-right:20px solid transparent;
+    border-top:40px solid #000;
+}
+
+.controls{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+}
+
+label{
+    font-weight:bold;
+}
+
+input[type="range"]{
+    width:100%;
+}
+
+button{
+    padding:10px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    background:#1565c0;
+    color:white;
+    font-weight:bold;
+}
+
+button:hover{
+    background:#0d47a1;
+}
+
+.button-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:10px;
+}
+
+.highlight-mode-buttons{
+    justify-content:center;
+}
+
+.mode-button[aria-pressed="true"]{
+    background:#0d47a1;
+}
+
+.visual-states{
+    display:flex;
+    justify-content:center;
+    gap:24px;
+    margin-top:12px;
+    font-weight:bold;
+}
+
+.visual-state{
+    padding:4px 8px;
+    border-radius:4px;
+    color:#52606d;
+    background:#e2e6eb;
+}
+
+.visual-state.active{
+    color:#fff;
+    background:#1565c0;
+}
+
+.equation{
+    margin:12px 0;
+    font-size:1.15rem;
+}
+
+.equation-result{
+    color:#002E5D;
+    font-size:1.4rem;
+    font-weight:bold;
+}
+
+table{
+    border-collapse:collapse;
+    width:100%;
+}
+
+th,td{
+    padding:8px;
+    border:1px solid #ddd;
+    text-align:center;
+}
+
+th{
+    background:#eceff1;
+}
+
+.result{
+    font-size:1.2rem;
+    font-weight:bold;
+    text-align:center;
+    margin-top:15px;
+}
+
+.colorBox{
+    width:16px;
+    height:16px;
+    display:inline-block;
+    margin-right:5px;
+}
+
+canvas.chart{
+    width:100%;
+    height:300px;
+    border:1px solid #ddd;
+    margin-top:15px;
+    background:white;
+}
+</style>
+</head>
+<body>
+
+<h1>Probability Spinner Explorer</h1>
+
+<div class="tab-list" role="tablist" aria-label="Probability concepts">
+<button type="button" class="tab-button" id="simpleTab" role="tab"
+aria-selected="true" aria-controls="simpleProbabilityPanel" onclick="selectTab('simple')">
+SIMPLE PROBABILITY
+</button>
+<button type="button" class="tab-button" id="complementTab" role="tab"
+aria-selected="false" aria-controls="complementPanel" onclick="selectTab('complement')">
+COMPLEMENT
+</button>
+<button type="button" class="tab-button" id="andTab" role="tab"
+aria-selected="false" aria-controls="andPanel" onclick="selectTab('and')">
+AND
+</button>
+<button type="button" class="tab-button" id="orTab" role="tab"
+aria-selected="false" aria-controls="orPanel" onclick="selectTab('or')">
+OR
+</button>
+<button type="button" class="tab-button" id="conditionalTab" role="tab"
+aria-selected="false" aria-controls="conditionalPanel" onclick="selectTab('conditional')">
+CONDITIONAL
+</button>
+</div>
+
+<div class="container" id="simpleProbabilityPanel" role="tabpanel" aria-labelledby="simpleTab">
+
+<div class="panel">
+
+<div id="wheelContainer">
+<div class="pointer"></div>
+
+<svg id="wheel" width="400" height="400" viewBox="0 0 400 400">
+</svg>
+</div>
+
+<div class="result" id="winnerText">
+Press Spin
+</div>
+
+</div>
+
+<div class="panel">
+
+<h3>Build the Spinner</h3>
+
+<div class="controls">
+
+<div>
+<label for="regionCount">Number of sections</label>
+<select id="regionCount">
+<option value="2">2</option>
+<option value="3" selected>3</option>
+<option value="4">4</option>
+<option value="5">5</option>
+</select>
+</div>
+
+<div id="probabilityControls"></div>
+
+<p>
+The final section receives the remaining probability. Changing the number of sections resets the simulation.
+</p>
+
+</div>
+
+<div class="button-row">
+<button onclick="spin()">Spin</button>
+<button onclick="spinMany(10)">10 Spins</button>
+<button onclick="spinMany(100)">100 Spins</button>
+<button onclick="spinMany(1000)">1000 Spins</button>
+<button onclick="resetSimulation()">Reset</button>
+</div>
+
+<h3>Experimental vs. Theoretical</h3>
+
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Theoretical</th>
+<th>Count</th>
+<th>Experimental</th>
+</tr>
+</thead>
+
+<tbody id="outcomeRows"></tbody>
+</table>
+
+<h3>Relative Frequency Convergence</h3>
+
+<canvas id="chart" class="chart" width="700" height="300"></canvas>
+
+</div>
+
+</div>
+
+<div class="container" id="complementPanel" role="tabpanel" aria-labelledby="complementTab" hidden>
+
+<div class="panel">
+
+<h3>Select an Event</h3>
+<p>Click a spinner section to define event A.</p>
+
+<div id="complementWheelContainer">
+<div class="pointer"></div>
+<svg id="complementWheel" width="400" height="400" viewBox="0 0 400 400"
+role="group" aria-label="Spinner sections; select a section to define event A">
+</svg>
+</div>
+
+<div class="result" id="complementWinnerText">Press Spin</div>
+
+<div class="button-row highlight-mode-buttons">
+<button type="button" class="mode-button" id="highlightAButton"
+aria-pressed="false" onclick="setHighlightMode('A')">Highlight A</button>
+<button type="button" class="mode-button" id="highlightNotAButton"
+aria-pressed="true" onclick="setHighlightMode('notA')">Highlight Not A</button>
+</div>
+
+<div class="visual-states" aria-live="polite">
+<span><strong>A:</strong> <span id="eventVisualState" class="visual-state active">Bright</span></span>
+<span><strong>Not A:</strong> <span id="complementVisualState" class="visual-state active">Highlighted</span></span>
+</div>
+
+</div>
+
+<div class="panel">
+
+<h3>Build the Spinner</h3>
+
+<div class="controls">
+
+<div>
+<label for="complementRegionCount">Number of sections</label>
+<select id="complementRegionCount">
+<option value="2">2</option>
+<option value="3" selected>3</option>
+<option value="4">4</option>
+<option value="5">5</option>
+</select>
+</div>
+
+<div id="complementProbabilityControls"></div>
+
+<p>The final section receives the remaining probability. Changing the section count or event A resets complement results.</p>
+
+</div>
+
+<div class="button-row">
+<button type="button" onclick="spinComplement()">Spin</button>
+<button type="button" onclick="spinComplementMany(10)">10 Spins</button>
+<button type="button" onclick="spinComplementMany(100)">100 Spins</button>
+<button type="button" onclick="spinComplementMany(1000)">1000 Spins</button>
+<button type="button" onclick="resetComplementSimulation()">Reset</button>
+</div>
+
+<h3>Complement Rule</h3>
+
+<div aria-live="polite">
+<p><strong>Selected Event:</strong></p>
+<p id="selectedEventName">A = Red</p>
+
+<p class="equation" id="probabilityA">P(A) = 0.35</p>
+
+<p class="equation"><strong>P(Not A)</strong></p>
+<p class="equation" id="complementSubtraction">= 1 - 0.35</p>
+<p class="equation equation-result" id="complementProbability">= 0.65</p>
+</div>
+
+<h3>Experimental vs. Theoretical</h3>
+
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Theoretical</th>
+<th>Count</th>
+<th>Experimental</th>
+</tr>
+</thead>
+<tbody id="complementOutcomeRows"></tbody>
+</table>
+
+<h3>Relative Frequency Convergence</h3>
+<canvas id="complementChart" class="chart" width="700" height="300"></canvas>
+
+</div>
+
+</div>
+
+<div class="container" id="andPanel" role="tabpanel" aria-labelledby="andTab" hidden>
+
+<div class="panel">
+
+<h3 id="andSpinnerHeading">12-Outcome Spinner</h3>
+<p id="andSpinnerDescription">Each number from 1 to 12 is an equally likely outcome.</p>
+
+<div id="andWheelContainer">
+<div class="pointer"></div>
+<svg id="andWheel" width="400" height="400" viewBox="0 0 400 400"
+role="img" aria-label="Spinner with equally likely numbered outcomes">
+</svg>
+</div>
+
+<div class="or-legend" aria-label="Spinner color key">
+<div class="or-legend-item"><span class="or-swatch or-a-swatch"></span>A only</div>
+<div class="or-legend-item"><span class="or-swatch or-b-swatch"></span>B only</div>
+<div class="or-legend-item"><span class="or-swatch or-both-swatch"></span>A and B</div>
+<div class="or-legend-item"><span class="or-swatch or-neither-swatch"></span>Neither</div>
+</div>
+
+</div>
+
+<div class="panel">
+
+<h3>Choose Two Characteristics</h3>
+<p>Select two different characteristics. A number is included in A AND B only if it matches both characteristics.</p>
+
+<div class="controls">
+<div>
+<label for="andSectionCount">Number of sections</label>
+<select id="andSectionCount"></select>
+</div>
+<div>
+<label for="andCharacteristicA">Characteristic A</label>
+<select id="andCharacteristicA">
+<option value="odd" selected>Odd</option>
+<option value="prime">Prime</option>
+<option value="multiple2">Multiple of 2</option>
+<option value="multiple3">Multiple of 3</option>
+<option value="multiple4">Multiple of 4</option>
+<option value="less5">Less Than 5</option>
+<option value="greater8">Greater Than 8</option>
+</select>
+</div>
+<div>
+<label for="andCharacteristicB">Characteristic B</label>
+<select id="andCharacteristicB">
+<option value="odd">Odd</option>
+<option value="prime" selected>Prime</option>
+<option value="multiple2">Multiple of 2</option>
+<option value="multiple3">Multiple of 3</option>
+<option value="multiple4">Multiple of 4</option>
+<option value="less5">Less Than 5</option>
+<option value="greater8">Greater Than 8</option>
+</select>
+</div>
+<p>Changing the number of sections resets this tab's simulation.</p>
+</div>
+
+<div class="button-row">
+<button type="button" onclick="spinAndWheel()">Spin</button>
+<button type="button" onclick="spinAndMany(10)">10 Spins</button>
+<button type="button" onclick="spinAndMany(100)">100 Spins</button>
+<button type="button" onclick="spinAndMany(1000)">1000 Spins</button>
+<button type="button" onclick="resetAndSimulation()">Reset</button>
+</div>
+
+<h3>AND Rule</h3>
+<div aria-live="polite">
+<p><strong>A:</strong> <span id="andAOutcomes"></span></p>
+<p><strong>B:</strong> <span id="andBOutcomes"></span></p>
+<p><strong>A AND B:</strong> <span id="andIntersectionOutcomes"></span></p>
+<p class="equation" id="andProbabilityA"></p>
+<p class="equation" id="andProbabilityB"></p>
+<p class="equation" id="andRuleFormula"></p>
+<p class="equation equation-result" id="andProbability"></p>
+</div>
+
+<h3>Experimental vs. Theoretical</h3>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Theoretical</th>
+<th>Count</th>
+<th>Experimental</th>
+</tr>
+</thead>
+<tbody id="andOutcomeRows"></tbody>
+</table>
+
+<h3>Relative Frequency Convergence</h3>
+<canvas id="andChart" class="chart" width="700" height="300"></canvas>
+
+</div>
+
+</div>
+
+<div class="container" id="orPanel" role="tabpanel" aria-labelledby="orTab" hidden>
+
+<div class="panel">
+
+<h3 id="orSpinnerHeading">12-Outcome Spinner</h3>
+<p id="orSpinnerDescription">Each number from 1 to 12 is an equally likely outcome.</p>
+
+<div id="orWheelContainer">
+<div class="pointer"></div>
+<svg id="orWheel" width="400" height="400" viewBox="0 0 400 400"
+role="img" aria-label="Spinner with equally likely numbered outcomes">
+</svg>
+</div>
+
+<div class="or-legend" aria-label="Spinner color key">
+<div class="or-legend-item"><span class="or-swatch or-a-swatch"></span>A only</div>
+<div class="or-legend-item"><span class="or-swatch or-b-swatch"></span>B only</div>
+<div class="or-legend-item"><span class="or-swatch or-both-swatch"></span>A and B</div>
+<div class="or-legend-item"><span class="or-swatch or-neither-swatch"></span>Neither</div>
+</div>
+
+</div>
+
+<div class="panel">
+
+<h3>Choose Two Characteristics</h3>
+<p>Select two different characteristics. A number is included if it matches either characteristic.</p>
+
+<div class="controls">
+<div>
+<label for="orSectionCount">Number of sections</label>
+<select id="orSectionCount"></select>
+</div>
+<div>
+<label for="orCharacteristicA">Characteristic A</label>
+<select id="orCharacteristicA">
+<option value="odd" selected>Odd</option>
+<option value="prime">Prime</option>
+<option value="multiple2">Multiple of 2</option>
+<option value="multiple3">Multiple of 3</option>
+<option value="multiple4">Multiple of 4</option>
+<option value="less5">Less Than 5</option>
+<option value="greater8">Greater Than 8</option>
+</select>
+</div>
+<div>
+<label for="orCharacteristicB">Characteristic B</label>
+<select id="orCharacteristicB">
+<option value="odd">Odd</option>
+<option value="prime" selected>Prime</option>
+<option value="multiple2">Multiple of 2</option>
+<option value="multiple3">Multiple of 3</option>
+<option value="multiple4">Multiple of 4</option>
+<option value="less5">Less Than 5</option>
+<option value="greater8">Greater Than 8</option>
+</select>
+</div>
+<p>Changing the number of sections resets this tab's simulation.</p>
+</div>
+
+<div class="button-row or-spin-buttons">
+<button type="button" onclick="spinOrWheel()">Spin</button>
+<button type="button" onclick="spinOrMany(10)">10 Spins</button>
+<button type="button" onclick="spinOrMany(100)">100 Spins</button>
+<button type="button" onclick="spinOrMany(1000)">1000 Spins</button>
+<button type="button" onclick="resetOrSimulation()">Reset</button>
+</div>
+
+<h3>OR Rule</h3>
+<div aria-live="polite">
+<p><strong>A:</strong> <span id="orAOutcomes"></span></p>
+<p><strong>B:</strong> <span id="orBOutcomes"></span></p>
+<p><strong>A AND B:</strong> <span id="orIntersectionOutcomes"></span></p>
+<p><strong>A OR B:</strong> <span id="orUnionOutcomes"></span></p>
+<p class="equation" id="orRuleFormula"></p>
+<p class="equation equation-result" id="orProbability"></p>
+</div>
+
+<h3>Experimental vs. Theoretical</h3>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Theoretical</th>
+<th>Count</th>
+<th>Experimental</th>
+</tr>
+</thead>
+<tbody id="orOutcomeRows"></tbody>
+</table>
+
+<h3>Relative Frequency Convergence</h3>
+<canvas id="orChart" class="chart" width="700" height="300"></canvas>
+
+</div>
+
+</div>
+
+<div class="container" id="conditionalPanel" role="tabpanel"
+aria-labelledby="conditionalTab" hidden>
+
+<div class="panel">
+
+<h3 id="conditionalSpinnerHeading">12-Outcome Spinner</h3>
+<p id="conditionalSpinnerDescription">Each number from 1 to 12 is an equally likely outcome.</p>
+<p id="conditionalSampleSpaceLabel">Sample Space: All Outcomes (12)</p>
+
+<div>
+<div id="conditionalWheelContainer">
+<div class="pointer"></div>
+<svg id="conditionalWheel" class="conditional-wheel" viewBox="0 0 400 400"
+role="img" aria-label="Spinner with twelve equally likely numbered outcomes"></svg>
+</div>
+
+<div class="or-legend" aria-label="Spinner color key">
+<div class="or-legend-item"><span class="or-swatch or-a-swatch"></span>A only</div>
+<div class="or-legend-item"><span class="or-swatch or-b-swatch"></span>B only</div>
+<div class="or-legend-item"><span class="or-swatch or-both-swatch"></span>A and B</div>
+<div class="or-legend-item"><span class="or-swatch or-neither-swatch"></span>Neither</div>
+</div>
+</div>
+
+<p class="conditional-message" id="conditionalAnimationMessage" aria-live="polite">
+All outcomes possible. Sample space unchanged.
+</p>
+
+</div>
+
+<div class="panel">
+
+<h3>Build the Conditional Spinner</h3>
+<p>Conditional probability changes the sample space to outcomes that satisfy the given condition.</p>
+
+<div class="controls">
+<div>
+<label for="conditionalSectionCount">Number of sections</label>
+<select id="conditionalSectionCount"></select>
+</div>
+<div>
+<label for="conditionalCharacteristicA">Characteristic A</label>
+<select id="conditionalCharacteristicA">
+<option value="odd">Odd</option>
+<option value="prime">Prime</option>
+<option value="multiple2" selected>Multiple of 2</option>
+<option value="multiple3">Multiple of 3</option>
+<option value="multiple4">Multiple of 4</option>
+<option value="less5">Less Than 5</option>
+<option value="greater8">Greater Than 8</option>
+</select>
+</div>
+<div>
+<label for="conditionalCharacteristicB">Characteristic B</label>
+<select id="conditionalCharacteristicB">
+<option value="odd">Odd</option>
+<option value="prime">Prime</option>
+<option value="multiple2">Multiple of 2</option>
+<option value="multiple3">Multiple of 3</option>
+<option value="multiple4">Multiple of 4</option>
+<option value="less5">Less Than 5</option>
+<option value="greater8" selected>Greater Than 8</option>
+</select>
+</div>
+<div>
+<label for="conditionalCondition">Given</label>
+<select id="conditionalCondition">
+<option value="none" selected>None</option>
+<option value="A">Given A</option>
+<option value="B">Given B</option>
+</select>
+</div>
+<div class="conditional-collapse-control">
+<input type="checkbox" id="collapseConditionedSlices">
+<label for="collapseConditionedSlices">Collapse slices outside the given event</label>
+</div>
+</div>
+
+<h3>Simulation Controls</h3>
+<div class="button-row">
+<button type="button" onclick="spinConditional()">Spin</button>
+<button type="button" onclick="spinConditionalMany(10)">10 Spins</button>
+<button type="button" onclick="spinConditionalMany(100)">100 Spins</button>
+<button type="button" onclick="spinConditionalMany(1000)">1000 Spins</button>
+<button type="button" onclick="resetConditionalSimulation()">Reset</button>
+</div>
+
+<h3>Calculation Panel</h3>
+<div aria-live="polite">
+<p><strong>Condition:</strong> <span id="conditionalConditionName">None</span></p>
+<p><strong>Possible Outcomes:</strong> <span id="conditionalPossibleCount">12</span></p>
+<p><strong>Favorable Outcomes:</strong> <span id="conditionalFavorableCount">6</span></p>
+<p class="equation" id="conditionalFormula"></p>
+<p class="equation equation-result" id="conditionalProbability"></p>
+</div>
+
+<h3>Experimental vs. Theoretical</h3>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Theoretical</th>
+<th>Count</th>
+<th>Experimental</th>
+</tr>
+</thead>
+<tbody id="conditionalOutcomeRows"></tbody>
+</table>
+
+<h3>Relative Frequency Convergence</h3>
+<canvas id="conditionalChart" class="chart" width="700" height="300"></canvas>
+
+</div>
+
+</div>
+
+<script>
+
+const wheel = document.getElementById("wheel");
+const complementWheel=document.getElementById("complementWheel");
+const andWheel=document.getElementById("andWheel");
+const orWheel=document.getElementById("orWheel");
+const conditionalWheel=document.getElementById("conditionalWheel");
+
+const regionDefinitions=[
+{name:"Blue",color:"steelblue"},
+{name:"Red",color:"crimson"},
+{name:"Green",color:"green"},
+{name:"Orange",color:"darkorange"},
+{name:"Purple",color:"rebeccapurple"}
+];
+
+function isPrime(value){
+
+if(value<2) return false;
+
+for(let divisor=2;divisor*divisor<=value;divisor++){
+if(value%divisor===0) return false;
+}
+
+return true;
+}
+
+const orCharacteristics=[
+{id:"odd",name:"Odd",matches:value=>value%2===1},
+{id:"prime",name:"Prime",matches:isPrime},
+{id:"multiple2",name:"Multiple of 2",matches:value=>value%2===0},
+{id:"multiple3",name:"Multiple of 3",matches:value=>value%3===0},
+{id:"multiple4",name:"Multiple of 4",matches:value=>value%4===0},
+{id:"less5",name:"Less Than 5",matches:value=>value<5},
+{id:"greater8",name:"Greater Than 8",matches:value=>value>8}
+];
+
+let conditionalAllOutcomes=Array.from({length:12},(_,index)=>index+1);
+const conditionalColors={
+aOnly:"#4F81BD",
+bOnly:"#F2C14E",
+both:"#59A14F",
+neither:"#E5E7EB"
+};
+
+let regions=regionDefinitions.slice(0,3).map((region,index)=>({
+...region,
+percent:[25,35,40][index],
+count:0,
+history:[]
+}));
+
+let totalSpins=0;
+let complementTotalSpins=0;
+let complementACount=0;
+let complementAHistory=[];
+let complementNotAHistory=[];
+let andOutcomes=[];
+let orOutcomes=[];
+let andSectionCount=12;
+let orSectionCount=12;
+let conditionalSectionCount=12;
+let conditionalSampleSpace=[];
+let conditionalConditionOutcomes=[];
+let conditionalFavorableOutcomes=[];
+let conditionalTrials=0;
+let conditionalFavorableCount=0;
+let conditionalFavorableHistory=[];
+let conditionalOtherHistory=[];
+
+let rotation=0;
+let simulationVersion=0;
+let complementRotation=0;
+let complementSimulationVersion=0;
+let andRotation=0;
+let andSimulationVersion=0;
+let orRotation=0;
+let orSimulationVersion=0;
+let conditionalRotation=0;
+let conditionalSimulationVersion=0;
+let conditionalAnimationVersion=0;
+let selectedEventIndex=1;
+let highlightMode="notA";
+let previousAndA="odd";
+let previousAndB="prime";
+let previousOrA="odd";
+let previousOrB="prime";
+let previousConditionalA="multiple2";
+let previousConditionalB="greater8";
+
+const regionCountSelect=document.getElementById("regionCount");
+const probabilityControls=document.getElementById("probabilityControls");
+const outcomeRows=document.getElementById("outcomeRows");
+const complementRegionCountSelect=document.getElementById("complementRegionCount");
+const complementProbabilityControls=document.getElementById("complementProbabilityControls");
+const complementOutcomeRows=document.getElementById("complementOutcomeRows");
+const simpleProbabilityPanel=document.getElementById("simpleProbabilityPanel");
+const complementPanel=document.getElementById("complementPanel");
+const andPanel=document.getElementById("andPanel");
+const simpleTab=document.getElementById("simpleTab");
+const complementTab=document.getElementById("complementTab");
+const andTab=document.getElementById("andTab");
+const orPanel=document.getElementById("orPanel");
+const orTab=document.getElementById("orTab");
+const conditionalPanel=document.getElementById("conditionalPanel");
+const conditionalTab=document.getElementById("conditionalTab");
+const conditionalSectionCountSelect=document.getElementById("conditionalSectionCount");
+const conditionalCharacteristicASelect=document.getElementById("conditionalCharacteristicA");
+const conditionalCharacteristicBSelect=document.getElementById("conditionalCharacteristicB");
+const conditionalConditionSelect=document.getElementById("conditionalCondition");
+const collapseConditionedSlices=document.getElementById("collapseConditionedSlices");
+const conditionalWheelContainer=document.getElementById("conditionalWheelContainer");
+const conditionalOutcomeRows=document.getElementById("conditionalOutcomeRows");
+const andSectionCountSelect=document.getElementById("andSectionCount");
+const andCharacteristicASelect=document.getElementById("andCharacteristicA");
+const andCharacteristicBSelect=document.getElementById("andCharacteristicB");
+const andOutcomeRows=document.getElementById("andOutcomeRows");
+const orSectionCountSelect=document.getElementById("orSectionCount");
+const orCharacteristicASelect=document.getElementById("orCharacteristicA");
+const orCharacteristicBSelect=document.getElementById("orCharacteristicB");
+const orOutcomeRows=document.getElementById("orOutcomeRows");
+const probabilityControlSets=[
+{container:probabilityControls,prefix:"probability"},
+{container:complementProbabilityControls,prefix:"complement-probability"}
+];
+
+
+function selectTab(tab){
+
+const showSimple=tab==="simple";
+const showComplement=tab==="complement";
+const showAnd=tab==="and";
+const showOr=tab==="or";
+const showConditional=tab==="conditional";
+
+simpleProbabilityPanel.hidden=!showSimple;
+complementPanel.hidden=!showComplement;
+andPanel.hidden=!showAnd;
+orPanel.hidden=!showOr;
+conditionalPanel.hidden=!showConditional;
+simpleTab.setAttribute("aria-selected",String(showSimple));
+complementTab.setAttribute("aria-selected",String(showComplement));
+andTab.setAttribute("aria-selected",String(showAnd));
+orTab.setAttribute("aria-selected",String(showOr));
+conditionalTab.setAttribute("aria-selected",String(showConditional));
+}
+
+function initializeSectionCountSelect(select){
+
+for(let count=6;count<=25;count++){
+const option=document.createElement("option");
+option.value=String(count);
+option.textContent=String(count);
+select.appendChild(option);
+}
+
+select.value="12";
+}
+
+function getAndOutcomeSets(){
+
+const characteristicA=orCharacteristics.find(item=>item.id===andCharacteristicASelect.value);
+const characteristicB=orCharacteristics.find(item=>item.id===andCharacteristicBSelect.value);
+const outcomes=Array.from({length:andSectionCount},(_,index)=>index+1);
+const outcomesA=outcomes.filter(characteristicA.matches);
+const outcomesB=outcomes.filter(characteristicB.matches);
+const intersection=outcomesA.filter(value=>outcomesB.includes(value));
+
+return {outcomesA,outcomesB,intersection};
+}
+
+function updateAndPage(changedCharacteristic){
+
+if(andCharacteristicASelect.value===andCharacteristicBSelect.value){
+if(changedCharacteristic==="A"){
+andCharacteristicBSelect.value=previousAndA;
+}
+else{
+andCharacteristicASelect.value=previousAndB;
+}
+}
+
+previousAndA=andCharacteristicASelect.value;
+previousAndB=andCharacteristicBSelect.value;
+
+const {outcomesA,outcomesB,intersection}=getAndOutcomeSets();
+const probabilityA=outcomesA.length/andSectionCount;
+const probabilityB=outcomesB.length/andSectionCount;
+const probabilityIntersection=intersection.length/andSectionCount;
+
+document.getElementById("andSpinnerHeading").textContent=
+`${andSectionCount}-Outcome Spinner`;
+document.getElementById("andSpinnerDescription").textContent=
+`Each number from 1 to ${andSectionCount} is an equally likely outcome.`;
+andWheel.setAttribute("aria-label",
+`Spinner with ${andSectionCount} equally likely numbered outcomes`);
+
+document.getElementById("andAOutcomes").textContent=outcomesA.join(", ");
+document.getElementById("andBOutcomes").textContent=outcomesB.join(", ");
+document.getElementById("andIntersectionOutcomes").textContent=
+intersection.length?intersection.join(", "):"None";
+document.getElementById("andProbabilityA").textContent=
+`P(A) = ${outcomesA.length}/${andSectionCount} = ${probabilityA.toFixed(3)} (${(probabilityA*100).toFixed(1)}%)`;
+document.getElementById("andProbabilityB").textContent=
+`P(B) = ${outcomesB.length}/${andSectionCount} = ${probabilityB.toFixed(3)} (${(probabilityB*100).toFixed(1)}%)`;
+document.getElementById("andRuleFormula").textContent=
+`P(A AND B) = P(A ∩ B) = ${intersection.length}/${andSectionCount}`;
+document.getElementById("andProbability").textContent=
+`= ${intersection.length}/${andSectionCount} = ${probabilityIntersection.toFixed(3)} (${(probabilityIntersection*100).toFixed(1)}%)`;
+
+drawAndWheel(outcomesA,outcomesB);
+updateAndSimulation(intersection);
+}
+
+function getOrOutcomeSets(){
+
+const characteristicA=orCharacteristics.find(item=>item.id===orCharacteristicASelect.value);
+const characteristicB=orCharacteristics.find(item=>item.id===orCharacteristicBSelect.value);
+const outcomes=Array.from({length:orSectionCount},(_,index)=>index+1);
+const outcomesA=outcomes.filter(characteristicA.matches);
+const outcomesB=outcomes.filter(characteristicB.matches);
+const intersection=outcomesA.filter(value=>outcomesB.includes(value));
+const union=outcomes.filter(value=>outcomesA.includes(value)||outcomesB.includes(value));
+
+return {outcomesA,outcomesB,intersection,union};
+}
+
+function updateOrPage(changedCharacteristic){
+
+if(orCharacteristicASelect.value===orCharacteristicBSelect.value){
+if(changedCharacteristic==="A"){
+orCharacteristicBSelect.value=previousOrA;
+}
+else{
+orCharacteristicASelect.value=previousOrB;
+}
+}
+
+previousOrA=orCharacteristicASelect.value;
+previousOrB=orCharacteristicBSelect.value;
+
+const {outcomesA,outcomesB,intersection,union}=
+getOrOutcomeSets();
+
+document.getElementById("orAOutcomes").textContent=outcomesA.join(", ");
+document.getElementById("orBOutcomes").textContent=outcomesB.join(", ");
+document.getElementById("orIntersectionOutcomes").textContent=
+intersection.length?intersection.join(", "):"None";
+document.getElementById("orUnionOutcomes").textContent=union.join(", ");
+
+const probabilityUnion=union.length/orSectionCount;
+
+document.getElementById("orSpinnerHeading").textContent=
+`${orSectionCount}-Outcome Spinner`;
+document.getElementById("orSpinnerDescription").textContent=
+`Each number from 1 to ${orSectionCount} is an equally likely outcome.`;
+orWheel.setAttribute("aria-label",
+`Spinner with ${orSectionCount} equally likely numbered outcomes`);
+
+document.getElementById("orRuleFormula").textContent=
+`P(A OR B) = P(A) + P(B) - P(A AND B) = ${outcomesA.length}/${orSectionCount} + ${outcomesB.length}/${orSectionCount} - ${intersection.length}/${orSectionCount}`;
+document.getElementById("orProbability").textContent=
+`= ${union.length}/${orSectionCount} = ${probabilityUnion.toFixed(3)} (${(probabilityUnion*100).toFixed(1)}%)`;
+
+drawOrWheel(outcomesA,outcomesB);
+updateOrSimulation(union);
+}
+
+function drawOrWheel(outcomesA,outcomesB){
+
+drawCharacteristicWheel(orWheel,outcomesA,outcomesB,orSectionCount);
+}
+
+function drawAndWheel(outcomesA,outcomesB){
+
+drawCharacteristicWheel(andWheel,outcomesA,outcomesB,andSectionCount);
+}
+
+function drawCharacteristicWheel(targetWheel,outcomesA,outcomesB,sectionCount){
+
+targetWheel.replaceChildren();
+
+const slice=Math.PI*2/sectionCount;
+
+for(let value=1;value<=sectionCount;value++){
+const index=value-1;
+const start=-Math.PI/2+index*slice;
+const end=start+slice;
+const isInA=outcomesA.includes(value);
+const isInB=outcomesB.includes(value);
+const fill=isInA&&isInB
+?"#59A14F"
+:isInA
+?"#4F81BD"
+:isInB
+?"#F2C14E"
+:"#E5E7EB";
+const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+
+path.setAttribute("d",svgArc(200,200,180,start,end));
+path.setAttribute("fill",fill);
+path.setAttribute("stroke","white");
+path.setAttribute("stroke-width","3");
+targetWheel.appendChild(path);
+}
+
+for(let value=1;value<=sectionCount;value++){
+const index=value-1;
+const angle=-Math.PI/2+(index+0.5)*slice;
+const isInA=outcomesA.includes(value);
+const isInB=outcomesB.includes(value);
+const label=document.createElementNS("http://www.w3.org/2000/svg","text");
+
+label.textContent=String(value);
+label.setAttribute("x",String(200+125*Math.cos(angle)));
+label.setAttribute("y",String(200+125*Math.sin(angle)));
+label.setAttribute("fill",isInB&&!isInA?"#222":isInA||isInB?"white":"#222");
+label.setAttribute("font-size","18");
+label.setAttribute("font-weight","bold");
+label.setAttribute("text-anchor","middle");
+label.setAttribute("dominant-baseline","middle");
+label.setAttribute("pointer-events","none");
+targetWheel.appendChild(label);
+}
+}
+
+function spinAndWheel(){
+
+const outcome=Math.floor(Math.random()*andSectionCount)+1;
+const currentSimulationVersion=andSimulationVersion;
+const segmentPosition=(outcome-1+Math.random())/andSectionCount;
+const selectedAngle=-90+segmentPosition*360;
+const targetRotation=normalizeDegrees(-90-selectedAngle);
+const currentRotation=normalizeDegrees(andRotation);
+const angleToTarget=normalizeDegrees(targetRotation-currentRotation);
+
+andRotation+=1440+angleToTarget;
+andWheel.style.transform=`rotate(${andRotation}deg)`;
+
+setTimeout(()=>{
+
+if(currentSimulationVersion!==andSimulationVersion) return;
+
+andOutcomes.push(outcome);
+updateAndSimulation();
+
+},4000);
+}
+
+function spinAndMany(count){
+
+for(let index=0;index<count;index++){
+andOutcomes.push(Math.floor(Math.random()*andSectionCount)+1);
+}
+
+updateAndSimulation();
+}
+
+function resetAndSimulation(){
+
+andSimulationVersion++;
+andOutcomes=[];
+updateAndSimulation();
+}
+
+function updateAndSimulation(intersection=getAndOutcomeSets().intersection){
+
+const total=andOutcomes.length;
+const successful=andOutcomes.filter(outcome=>intersection.includes(outcome)).length;
+const unsuccessful=total-successful;
+const successHistory=[];
+const failureHistory=[];
+let runningSuccesses=0;
+
+andOutcomes.forEach((outcome,index)=>{
+if(intersection.includes(outcome)) runningSuccesses++;
+successHistory.push(runningSuccesses/(index+1));
+failureHistory.push((index+1-runningSuccesses)/(index+1));
+});
+
+andOutcomeRows.replaceChildren();
+
+[
+{label:"A AND B",theoretical:intersection.length,count:successful},
+{label:"Not (A AND B)",theoretical:andSectionCount-intersection.length,count:unsuccessful}
+].forEach(outcome=>{
+const row=document.createElement("tr");
+const experimental=total===0
+?"0%"
+:`${(100*outcome.count/total).toFixed(1)}%`;
+
+[
+outcome.label,
+`${outcome.theoretical}/${andSectionCount} (${(100*outcome.theoretical/andSectionCount).toFixed(1)}%)`,
+String(outcome.count),
+experimental
+].forEach(value=>{
+const cell=document.createElement("td");
+cell.textContent=value;
+row.appendChild(cell);
+});
+
+andOutcomeRows.appendChild(row);
+});
+
+drawConvergenceChart("andChart",[
+{
+history:successHistory,
+color:"#59A14F",
+probability:intersection.length/andSectionCount
+},
+{
+history:failureHistory,
+color:"#9CA3AF",
+probability:(andSectionCount-intersection.length)/andSectionCount
+}
+]);
+
+}
+
+function spinOrWheel(){
+
+const outcome=Math.floor(Math.random()*orSectionCount)+1;
+const currentSimulationVersion=orSimulationVersion;
+const segmentPosition=(outcome-1+Math.random())/orSectionCount;
+const selectedAngle=-90+segmentPosition*360;
+const targetRotation=normalizeDegrees(-90-selectedAngle);
+const currentRotation=normalizeDegrees(orRotation);
+const angleToTarget=normalizeDegrees(targetRotation-currentRotation);
+
+orRotation+=1440+angleToTarget;
+orWheel.style.transform=`rotate(${orRotation}deg)`;
+
+setTimeout(()=>{
+
+if(currentSimulationVersion!==orSimulationVersion) return;
+
+orOutcomes.push(outcome);
+updateOrSimulation();
+
+},4000);
+}
+
+function spinOrMany(count){
+
+for(let index=0;index<count;index++){
+orOutcomes.push(Math.floor(Math.random()*orSectionCount)+1);
+}
+
+updateOrSimulation();
+}
+
+function resetOrSimulation(){
+
+orSimulationVersion++;
+orOutcomes=[];
+updateOrSimulation();
+}
+
+function updateOrSimulation(union=getOrOutcomeSets().union){
+
+const total=orOutcomes.length;
+const successful=orOutcomes.filter(outcome=>union.includes(outcome)).length;
+const unsuccessful=total-successful;
+const successHistory=[];
+const failureHistory=[];
+let runningSuccesses=0;
+
+orOutcomes.forEach((outcome,index)=>{
+if(union.includes(outcome)) runningSuccesses++;
+successHistory.push(runningSuccesses/(index+1));
+failureHistory.push((index+1-runningSuccesses)/(index+1));
+});
+
+orOutcomeRows.replaceChildren();
+
+[
+{label:"A OR B",theoretical:union.length,count:successful},
+{label:"Neither",theoretical:orSectionCount-union.length,count:unsuccessful}
+].forEach(outcome=>{
+const row=document.createElement("tr");
+const experimental=total===0
+?"0%"
+:`${(100*outcome.count/total).toFixed(1)}%`;
+
+[
+outcome.label,
+`${outcome.theoretical}/${orSectionCount} (${(100*outcome.theoretical/orSectionCount).toFixed(1)}%)`,
+String(outcome.count),
+experimental
+].forEach(value=>{
+const cell=document.createElement("td");
+cell.textContent=value;
+row.appendChild(cell);
+});
+
+orOutcomeRows.appendChild(row);
+});
+
+drawConvergenceChart("orChart",[
+{
+history:successHistory,
+color:"#4F81BD",
+probability:union.length/orSectionCount
+},
+{
+history:failureHistory,
+color:"#9CA3AF",
+probability:(orSectionCount-union.length)/orSectionCount
+}
+]);
+
+}
+
+function getConditionalBaseSets(){
+
+const characteristicA=orCharacteristics.find(item=>item.id===conditionalCharacteristicASelect.value);
+const characteristicB=orCharacteristics.find(item=>item.id===conditionalCharacteristicBSelect.value);
+const outcomesA=conditionalAllOutcomes.filter(characteristicA.matches);
+const outcomesB=conditionalAllOutcomes.filter(characteristicB.matches);
+const intersection=outcomesA.filter(outcome=>outcomesB.includes(outcome));
+
+return {outcomesA,outcomesB,intersection};
+}
+
+function getConditionalState(){
+
+const {outcomesA,outcomesB,intersection}=getConditionalBaseSets();
+const condition=conditionalConditionSelect.value;
+const sampleSpace=condition==="A"
+?outcomesA
+:condition==="B"
+?outcomesB
+:conditionalAllOutcomes;
+const favorableOutcomes=condition==="none"
+?outcomesA
+:intersection;
+const collapsed=condition!=="none"&&collapseConditionedSlices.checked;
+const wheelOutcomes=collapsed?sampleSpace:conditionalAllOutcomes;
+
+return {outcomesA,outcomesB,intersection,condition,sampleSpace,favorableOutcomes,collapsed,wheelOutcomes};
+}
+
+function getConditionalRegion(outcome,outcomesA,outcomesB){
+
+const inA=outcomesA.includes(outcome);
+const inB=outcomesB.includes(outcome);
+const name=inA&&inB
+?"A and B"
+:inA
+?"A only"
+:inB
+?"B only"
+:"Neither";
+const color=inA&&inB
+?conditionalColors.both
+:inA
+?conditionalColors.aOnly
+:inB
+?conditionalColors.bOnly
+:conditionalColors.neither;
+
+return {inA,inB,name,color};
+}
+
+function renderConditionalWheel(outcomes,{conditionOutcomes,condition,fadeExcluded=false,highlightFavorable=false}={}){
+
+conditionalWheel.replaceChildren();
+
+const {outcomesA,outcomesB}=getConditionalBaseSets();
+const slice=Math.PI*2/outcomes.length;
+
+outcomes.forEach((outcome,index)=>{
+const region=getConditionalRegion(outcome,outcomesA,outcomesB);
+const start=-Math.PI/2+index*slice;
+const end=start+slice;
+const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+const title=document.createElementNS("http://www.w3.org/2000/svg","title");
+const conditionMatch=condition==="A"
+?region.inA
+:condition==="B"
+?region.inB
+:false;
+const tooltip=[
+`Number: ${outcome}`,
+`In A: ${region.inA?"Yes":"No"}`,
+`In B: ${region.inB?"Yes":"No"}`,
+`Region: ${region.name}`,
+"Included in:",
+`${region.inA?"✓":"○"} A`,
+`${region.inB?"✓":"○"} B`,
+`${region.inA||region.inB?"✓":"○"} A OR B`,
+`${region.inA&&region.inB?"✓":"○"} A AND B`
+].join("\n");
+
+path.setAttribute("d",svgArc(200,200,180,start,end));
+path.setAttribute("fill",region.color);
+path.setAttribute("stroke","white");
+path.setAttribute("stroke-width","3");
+path.setAttribute("data-outcome",String(outcome));
+path.setAttribute("tabindex","0");
+path.setAttribute("aria-label",tooltip.replace(/\n/g,", "));
+path.classList.add("conditional-wheel-path");
+
+if(fadeExcluded&&conditionOutcomes&&!conditionOutcomes.includes(outcome)){
+path.classList.add("conditional-faded");
+}
+if(conditionMatch){
+path.classList.add("conditional-condition-highlight");
+}
+title.textContent=tooltip;
+path.appendChild(title);
+conditionalWheel.appendChild(path);
+});
+
+outcomes.forEach((outcome,index)=>{
+const angle=-Math.PI/2+(index+0.5)*slice;
+const region=getConditionalRegion(outcome,outcomesA,outcomesB);
+const label=document.createElementNS("http://www.w3.org/2000/svg","text");
+
+label.textContent=String(outcome);
+label.setAttribute("x",String(200+125*Math.cos(angle)));
+label.setAttribute("y",String(200+125*Math.sin(angle)));
+label.setAttribute("fill",region.inB&&!region.inA||!region.inA&&!region.inB?"#222":"white");
+label.setAttribute("font-size","18");
+label.setAttribute("font-weight","bold");
+label.setAttribute("text-anchor","middle");
+label.setAttribute("dominant-baseline","middle");
+label.setAttribute("pointer-events","none");
+label.setAttribute("data-outcome",String(outcome));
+if(fadeExcluded&&conditionOutcomes&&!conditionOutcomes.includes(outcome)){
+label.classList.add("conditional-faded");
+}
+conditionalWheel.appendChild(label);
+});
+
+if(highlightFavorable){
+outcomes.forEach((outcome,index)=>{
+if(!conditionalFavorableOutcomes.includes(outcome)) return;
+
+const start=-Math.PI/2+index*slice;
+const end=start+slice;
+const outline=document.createElementNS("http://www.w3.org/2000/svg","path");
+
+outline.setAttribute("d",svgArc(200,200,180,start,end));
+outline.setAttribute("aria-hidden","true");
+outline.classList.add("conditional-favorable-outline");
+conditionalWheel.appendChild(outline);
+});
+}
+}
+
+function updateConditionalPage(changedCharacteristic){
+
+conditionalWheelContainer.classList.remove("expanding");
+
+if(conditionalCharacteristicASelect.value===conditionalCharacteristicBSelect.value){
+if(changedCharacteristic==="A"){
+conditionalCharacteristicBSelect.value=previousConditionalA;
+}
+else if(changedCharacteristic==="B"){
+conditionalCharacteristicASelect.value=previousConditionalB;
+}
+}
+
+previousConditionalA=conditionalCharacteristicASelect.value;
+previousConditionalB=conditionalCharacteristicBSelect.value;
+
+conditionalSectionCount=Number(conditionalSectionCountSelect.value);
+conditionalAllOutcomes=Array.from({length:conditionalSectionCount},(_,index)=>index+1);
+let baseSets=getConditionalBaseSets();
+const givenAOption=conditionalConditionSelect.querySelector('option[value="A"]');
+const givenBOption=conditionalConditionSelect.querySelector('option[value="B"]');
+
+givenAOption.disabled=baseSets.outcomesA.length===0;
+givenBOption.disabled=baseSets.outcomesB.length===0;
+if(conditionalConditionSelect.value==="A"&&givenAOption.disabled||
+conditionalConditionSelect.value==="B"&&givenBOption.disabled){
+conditionalConditionSelect.value="none";
+collapseConditionedSlices.checked=false;
+}
+if(conditionalConditionSelect.value==="none"){
+collapseConditionedSlices.checked=false;
+}
+
+baseSets=getConditionalBaseSets();
+const state=getConditionalState();
+const animationVersion=++conditionalAnimationVersion;
+
+conditionalConditionOutcomes=state.sampleSpace;
+conditionalFavorableOutcomes=state.favorableOutcomes;
+conditionalSampleSpace=state.wheelOutcomes;
+resetConditionalSimulation();
+
+const conditionName=state.condition==="none"
+?"None"
+:`Given ${state.condition}`;
+const probability=state.favorableOutcomes.length/state.sampleSpace.length;
+
+document.getElementById("conditionalSpinnerHeading").textContent=
+`${conditionalSectionCount}-Slice Spinner`;
+document.getElementById("conditionalSpinnerDescription").textContent=
+`Each number from 1 to ${conditionalSectionCount} is an equally likely outcome.`;
+conditionalWheel.setAttribute("aria-label",
+`Spinner with ${state.wheelOutcomes.length} visible equally likely outcomes`);
+document.getElementById("conditionalConditionName").textContent=conditionName;
+document.getElementById("conditionalPossibleCount").textContent=String(state.sampleSpace.length);
+document.getElementById("conditionalFavorableCount").textContent=
+String(state.favorableOutcomes.length);
+document.getElementById("conditionalSampleSpaceLabel").textContent=
+state.condition==="none"
+?`Sample Space: All Outcomes (${conditionalSectionCount})`
+:`${state.collapsed?"Collapsed ":""}Sample Space: Given ${state.condition} (${state.sampleSpace.length} outcomes)`;
+
+collapseConditionedSlices.disabled=state.condition==="none";
+
+if(state.condition==="none"){
+document.getElementById("conditionalFormula").textContent=
+`P(A) = ${state.favorableOutcomes.length}/${conditionalSectionCount}`;
+}
+else if(state.condition==="A"){
+document.getElementById("conditionalFormula").textContent=
+`P(B | A) = P(A AND B) / P(A) = (${state.intersection.length}/${conditionalSectionCount}) / (${state.outcomesA.length}/${conditionalSectionCount}) = ${state.intersection.length}/${state.outcomesA.length}`;
+}
+else{
+document.getElementById("conditionalFormula").textContent=
+`P(A | B) = P(A AND B) / P(B) = (${state.intersection.length}/${conditionalSectionCount}) / (${state.outcomesB.length}/${conditionalSectionCount}) = ${state.intersection.length}/${state.outcomesB.length}`;
+}
+document.getElementById("conditionalProbability").textContent=
+`= ${probability.toFixed(2)} (${(probability*100).toFixed(1)}%)`;
+
+if(state.condition==="none"){
+renderConditionalWheel(conditionalAllOutcomes);
+document.getElementById("conditionalAnimationMessage").textContent=
+"All outcomes possible. Sample space unchanged.";
+return;
+}
+
+renderConditionalWheel(conditionalAllOutcomes,{
+conditionOutcomes:state.sampleSpace,
+condition:state.condition
+});
+document.getElementById("conditionalAnimationMessage").textContent=
+state.collapsed
+?`Highlighting ${conditionName}; fading slices outside the condition before collapsing.`
+:`Highlighting ${conditionName}; outcomes outside the condition are faded.`;
+
+requestAnimationFrame(()=>{
+if(animationVersion!==conditionalAnimationVersion) return;
+conditionalWheel.querySelectorAll("[data-outcome]").forEach(slice=>{
+if(!state.sampleSpace.includes(Number(slice.getAttribute("data-outcome")))){
+slice.classList.add("conditional-faded");
+}
+});
+});
+
+if(!state.collapsed) return;
+
+setTimeout(()=>{
+if(animationVersion!==conditionalAnimationVersion) return;
+
+renderConditionalWheel(state.sampleSpace,{
+conditionOutcomes:state.sampleSpace,
+condition:state.condition,
+highlightFavorable:true
+});
+conditionalWheelContainer.classList.remove("expanding");
+void conditionalWheelContainer.offsetWidth;
+conditionalWheelContainer.classList.add("expanding");
+document.getElementById("conditionalSampleSpaceLabel").textContent=
+`Collapsed Sample Space: Given ${state.condition} (${state.sampleSpace.length} outcomes)`;
+document.getElementById("conditionalAnimationMessage").textContent=
+`New Sample Space Created. ${state.favorableOutcomes.length} favorable outcomes highlighted.`;
+setTimeout(()=>{
+if(animationVersion===conditionalAnimationVersion){
+conditionalWheelContainer.classList.remove("expanding");
+}
+},700);
+},650);
+}
+
+function updateConditionalExperimentalVsTheoretical(){
+
+const sampleSize=conditionalConditionOutcomes.length;
+const favorableSize=conditionalFavorableOutcomes.length;
+const otherSize=sampleSize-favorableSize;
+const condition=conditionalConditionSelect.value;
+const favorableLabel=condition==="none"
+?"A"
+:condition==="A"
+?"B | A"
+:"A | B";
+const otherLabel=condition==="none"
+?"~A"
+:condition==="A"
+?"~B | A"
+:"~A | B";
+
+conditionalOutcomeRows.replaceChildren();
+
+[
+{label:favorableLabel,theoretical:favorableSize,count:conditionalFavorableCount},
+{label:otherLabel,theoretical:otherSize,count:conditionalTrials-conditionalFavorableCount}
+].forEach(outcome=>{
+const row=document.createElement("tr");
+const theoretical=
+`${outcome.theoretical}/${sampleSize} (${(100*outcome.theoretical/sampleSize).toFixed(1)}%)`;
+const experimental=conditionalTrials===0
+?"0%"
+:`${(100*outcome.count/conditionalTrials).toFixed(1)}%`;
+
+[outcome.label,theoretical,String(outcome.count),experimental].forEach(value=>{
+const cell=document.createElement("td");
+cell.textContent=value;
+row.appendChild(cell);
+});
+
+conditionalOutcomeRows.appendChild(row);
+});
+
+drawConvergenceChart("conditionalChart",[
+{
+history:conditionalFavorableHistory,
+color:"#59A14F",
+probability:favorableSize/sampleSize
+},
+{
+history:conditionalOtherHistory,
+color:"#9CA3AF",
+probability:otherSize/sampleSize
+}
+]);
+}
+
+function resetConditionalSimulation(){
+
+conditionalSimulationVersion++;
+conditionalTrials=0;
+conditionalFavorableCount=0;
+conditionalFavorableHistory=[];
+conditionalOtherHistory=[];
+updateConditionalExperimentalVsTheoretical();
+}
+
+function countConditionalOutcome(outcome){
+
+if(conditionalConditionOutcomes.includes(outcome)){
+conditionalTrials++;
+if(conditionalFavorableOutcomes.includes(outcome)) conditionalFavorableCount++;
+conditionalFavorableHistory.push(conditionalFavorableCount/conditionalTrials);
+conditionalOtherHistory.push(1-conditionalFavorableCount/conditionalTrials);
+}
+}
+
+function recordConditionalOutcome(outcome){
+
+countConditionalOutcome(outcome);
+updateConditionalExperimentalVsTheoretical();
+}
+
+function spinConditional(){
+
+const outcome=conditionalSampleSpace[Math.floor(Math.random()*conditionalSampleSpace.length)];
+const currentSimulationVersion=++conditionalSimulationVersion;
+const outcomeIndex=conditionalSampleSpace.indexOf(outcome);
+const segmentPosition=(outcomeIndex+Math.random())/conditionalSampleSpace.length;
+const selectedAngle=-90+segmentPosition*360;
+const targetRotation=normalizeDegrees(-90-selectedAngle);
+const currentRotation=normalizeDegrees(conditionalRotation);
+const angleToTarget=normalizeDegrees(targetRotation-currentRotation);
+
+conditionalRotation+=1440+angleToTarget;
+conditionalWheel.style.transform=`rotate(${conditionalRotation}deg)`;
+
+setTimeout(()=>{
+if(currentSimulationVersion!==conditionalSimulationVersion) return;
+recordConditionalOutcome(outcome);
+},4000);
+}
+
+function spinConditionalMany(count){
+
+conditionalSimulationVersion++;
+
+for(let index=0;index<count;index++){
+const outcome=conditionalSampleSpace[
+Math.floor(Math.random()*conditionalSampleSpace.length)
+];
+countConditionalOutcome(outcome);
+}
+
+updateConditionalExperimentalVsTheoretical();
+}
+
+function svgArc(cx,cy,r,start,end){
+
+const x1=cx+r*Math.cos(start);
+const y1=cy+r*Math.sin(start);
+
+const x2=cx+r*Math.cos(end);
+const y2=cy+r*Math.sin(end);
+
+const large=end-start>Math.PI?1:0;
+
+return `
+M ${cx} ${cy}
+L ${x1} ${y1}
+A ${r} ${r} 0 ${large} 1 ${x2} ${y2}
+Z`;
+}
+
+function drawWheel(){
+
+wheel.innerHTML="";
+
+let start=-Math.PI/2;
+
+regions.forEach(region=>{
+
+let end=start+(region.percent/100)*(Math.PI*2);
+
+let path=document.createElementNS("http://www.w3.org/2000/svg","path");
+
+path.setAttribute(
+"d",
+svgArc(200,200,180,start,end)
+);
+
+path.setAttribute("fill",region.color);
+
+path.setAttribute("stroke","white");
+path.setAttribute("stroke-width","3");
+
+wheel.appendChild(path);
+
+start=end;
+
+});
+
+drawComplementWheel();
+updateComplementExplanation();
+}
+
+function drawComplementWheel(){
+
+complementWheel.innerHTML="";
+
+let start=-Math.PI/2;
+
+regions.forEach((region,index)=>{
+
+let end=start+(region.percent/100)*(Math.PI*2);
+const isEvent=index===selectedEventIndex;
+const pathData=svgArc(200,200,180,start,end);
+const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+
+path.setAttribute("d",pathData);
+path.setAttribute("fill",region.color);
+path.setAttribute("opacity",highlightMode==="A"&&!isEvent?"0.3":highlightMode==="notA"&&isEvent?"0.75":"1");
+path.setAttribute("stroke",highlightMode==="A"&&isEvent?"#f2c94c":"white");
+path.setAttribute("stroke-width",highlightMode==="A"&&isEvent?"5":"3");
+path.setAttribute("role","button");
+path.setAttribute("tabindex","0");
+path.setAttribute("aria-label",`Select ${region.name} as event A (${region.percent}%)`);
+path.setAttribute("aria-pressed",String(isEvent));
+path.style.cursor="pointer";
+path.addEventListener("click",()=>setSelectedEvent(index));
+path.addEventListener("keydown",event=>{
+if(event.key==="Enter"||event.key===" "){
+event.preventDefault();
+setSelectedEvent(index);
+}
+});
+
+complementWheel.appendChild(path);
+
+start=end;
+});
+
+if(highlightMode==="notA"){
+const eventStart=-Math.PI/2+
+regions.slice(0,selectedEventIndex)
+.reduce((total,region)=>total+region.percent,0)*(Math.PI*2/100);
+const eventEnd=eventStart+regions[selectedEventIndex].percent*(Math.PI*2/100);
+const eventStartX=200+180*Math.cos(eventStart);
+const eventStartY=200+180*Math.sin(eventStart);
+const eventEndX=200+180*Math.cos(eventEnd);
+const eventEndY=200+180*Math.sin(eventEnd);
+const complementSweep=(1-regions[selectedEventIndex].percent/100)*Math.PI*2;
+const largeArc=complementSweep>Math.PI?1:0;
+const outline=document.createElementNS("http://www.w3.org/2000/svg","path");
+
+outline.setAttribute("d",`M 200 200 L ${eventEndX} ${eventEndY} A 180 180 0 ${largeArc} 1 ${eventStartX} ${eventStartY} Z`);
+outline.setAttribute("fill","none");
+outline.setAttribute("stroke","#f2c94c");
+outline.setAttribute("stroke-width","5");
+outline.setAttribute("stroke-linejoin","round");
+outline.setAttribute("stroke-linecap","round");
+outline.setAttribute("pointer-events","none");
+outline.setAttribute("aria-hidden","true");
+complementWheel.appendChild(outline);
+}
+}
+
+function updateComplementExplanation(){
+
+const eventRegion=regions[selectedEventIndex];
+const probability=(eventRegion.percent/100).toFixed(2);
+const complementProbability=(1-eventRegion.percent/100).toFixed(2);
+const highlightingEvent=highlightMode==="A";
+
+document.getElementById("selectedEventName").textContent=`A = ${eventRegion.name}`;
+document.getElementById("probabilityA").textContent=`P(A) = ${probability}`;
+document.getElementById("complementSubtraction").textContent=`= 1 - ${probability}`;
+document.getElementById("complementProbability").textContent=`= ${complementProbability}`;
+document.getElementById("eventVisualState").textContent=highlightingEvent?"Highlighted":"Dimmed";
+document.getElementById("eventVisualState").classList.toggle("active",highlightingEvent);
+document.getElementById("complementVisualState").textContent=highlightingEvent?"Shaded":"Highlighted";
+document.getElementById("complementVisualState").classList.toggle("active",!highlightingEvent);
+document.getElementById("highlightAButton").setAttribute("aria-pressed",String(highlightingEvent));
+document.getElementById("highlightNotAButton").setAttribute("aria-pressed",String(!highlightingEvent));
+}
+
+function setSelectedEvent(index){
+
+if(index===selectedEventIndex) return;
+
+selectedEventIndex=index;
+resetComplementSimulation();
+drawComplementWheel();
+updateComplementExplanation();
+}
+
+function setHighlightMode(mode){
+
+highlightMode=mode;
+drawComplementWheel();
+updateComplementExplanation();
+}
+
+function buildProbabilityControls(){
+
+probabilityControlSets.forEach(({container,prefix})=>{
+
+container.replaceChildren();
+
+regions.slice(0,-1).forEach((region,index)=>{
+const control=document.createElement("div");
+const label=document.createElement("label");
+const slider=document.createElement("input");
+const value=document.createElement("span");
+
+slider.type="range";
+slider.id=`${prefix}-${region.name.toLowerCase()}`;
+slider.min="5";
+slider.max="95";
+slider.step="1";
+slider.value=String(region.percent);
+
+label.htmlFor=slider.id;
+label.textContent=`${region.name} (%)`;
+label.style.color=region.color;
+
+value.id=`${slider.id}-value`;
+value.textContent=`${region.percent}%`;
+
+slider.addEventListener("input",()=>{
+updateProbability(index,Number(slider.value));
+});
+
+control.append(label,slider,value);
+container.appendChild(control);
+});
+});
+
+updateProbabilityControls();
+}
+
+function updateProbability(index,percent){
+
+const otherAdjustablePercent=regions.slice(0,-1)
+.reduce((total,region,regionIndex)=>
+total+(regionIndex===index?0:region.percent),0);
+
+regions[index].percent=Math.max(5,Math.min(percent,95-otherAdjustablePercent));
+regions[regions.length-1].percent=100-
+regions.slice(0,-1).reduce((total,region)=>total+region.percent,0);
+
+updateProbabilityControls();
+drawWheel();
+updateTable();
+drawChart();
+updateComplementTable();
+drawComplementChart();
+}
+
+function updateProbabilityControls(){
+
+probabilityControlSets.forEach(({prefix})=>{
+regions.slice(0,-1).forEach(region=>{
+
+const slider=document.getElementById(`${prefix}-${region.name.toLowerCase()}`);
+
+slider.value=String(region.percent);
+document.getElementById(`${slider.id}-value`).textContent=`${region.percent}%`;
+});
+});
+
+}
+
+function updateTable(){
+
+outcomeRows.replaceChildren();
+
+regions.forEach(region=>{
+
+const row=document.createElement("tr");
+const nameCell=document.createElement("td");
+const theoreticalCell=document.createElement("td");
+const countCell=document.createElement("td");
+const experimentalCell=document.createElement("td");
+
+nameCell.textContent=region.name;
+nameCell.style.color=region.color;
+theoreticalCell.textContent=`${region.percent}%`;
+countCell.textContent=String(region.count);
+experimentalCell.textContent=totalSpins===0
+?"0%"
+:`${(100*region.count/totalSpins).toFixed(1)}%`;
+
+row.append(nameCell,theoreticalCell,countCell,experimentalCell);
+outcomeRows.appendChild(row);
+});
+}
+
+function updateComplementTable(){
+
+const eventRegion=regions[selectedEventIndex];
+const eventCount=complementACount;
+const notEventCount=complementTotalSpins-eventCount;
+const eventExperimental=complementTotalSpins===0
+?"0%"
+:`${(100*eventCount/complementTotalSpins).toFixed(1)}%`;
+const notEventExperimental=complementTotalSpins===0
+?"0%"
+:`${(100*notEventCount/complementTotalSpins).toFixed(1)}%`;
+
+complementOutcomeRows.replaceChildren();
+
+[
+{
+name:`A (${eventRegion.name})`,
+theoretical:`${eventRegion.percent}%`,
+count:eventCount,
+experimental:eventExperimental
+},
+{
+name:`~A (Not ${eventRegion.name})`,
+theoretical:`${100-eventRegion.percent}%`,
+count:notEventCount,
+experimental:notEventExperimental
+}
+].forEach(outcome=>{
+
+const row=document.createElement("tr");
+
+[outcome.name,outcome.theoretical,String(outcome.count),outcome.experimental]
+.forEach(value=>{
+const cell=document.createElement("td");
+cell.textContent=value;
+row.appendChild(cell);
+});
+
+complementOutcomeRows.appendChild(row);
+});
+}
+
+function randomOutcome(){
+
+let value=Math.random()*100;
+let cumulativePercent=0;
+
+for(const region of regions){
+cumulativePercent+=region.percent;
+if(value<cumulativePercent) return region;
+}
+
+return regions[regions.length-1];
+}
+
+function normalizeDegrees(degrees){
+
+return ((degrees%360)+360)%360;
+
+}
+
+function spin(){
+
+const outcome=randomOutcome();
+const currentSimulationVersion=simulationVersion;
+const outcomeIndex=regions.indexOf(outcome);
+const segmentStart=regions.slice(0,outcomeIndex)
+.reduce((total,region)=>total+region.percent,0)/100;
+const segmentProbability=outcome.percent/100;
+const segmentPosition=segmentStart+Math.random()*segmentProbability;
+const selectedAngle=-90+segmentPosition*360;
+const targetRotation=normalizeDegrees(-90-selectedAngle);
+const currentRotation=normalizeDegrees(rotation);
+const angleToTarget=normalizeDegrees(targetRotation-currentRotation);
+
+rotation+=1440+angleToTarget;
+
+wheel.style.transform=`rotate(${rotation}deg)`;
+
+setTimeout(()=>{
+
+if(currentSimulationVersion!==simulationVersion) return;
+
+recordOutcome(outcome);
+
+document.getElementById("winnerText").textContent=
+`Winner: ${outcome.name}`;
+
+},4000);
+}
+
+function spinMany(n){
+
+for(let i=0;i<n;i++){
+
+recordOutcome(randomOutcome());
+
+}
+
+}
+
+function spinComplement(){
+
+const outcome=randomOutcome();
+const outcomeIndex=regions.indexOf(outcome);
+const currentSimulationVersion=complementSimulationVersion;
+const segmentStart=regions.slice(0,outcomeIndex)
+.reduce((total,region)=>total+region.percent,0)/100;
+const segmentPosition=segmentStart+Math.random()*(outcome.percent/100);
+const selectedAngle=-90+segmentPosition*360;
+const targetRotation=normalizeDegrees(-90-selectedAngle);
+const currentRotation=normalizeDegrees(complementRotation);
+const angleToTarget=normalizeDegrees(targetRotation-currentRotation);
+
+complementRotation+=1440+angleToTarget;
+complementWheel.style.transform=`rotate(${complementRotation}deg)`;
+
+setTimeout(()=>{
+
+if(currentSimulationVersion!==complementSimulationVersion) return;
+
+recordComplementOutcome(outcome);
+document.getElementById("complementWinnerText").textContent=
+`Result: ${outcome.name} (${outcomeIndex===selectedEventIndex?"A":"~A"})`;
+
+},4000);
+}
+
+function spinComplementMany(n){
+
+for(let i=0;i<n;i++){
+trackComplementOutcome(randomOutcome());
+}
+
+updateComplementTable();
+drawComplementChart();
+document.getElementById("complementWinnerText").textContent=`${n} spins complete`;
+}
+
+function recordOutcome(outcome){
+
+outcome.count++;
+
+totalSpins++;
+
+regions.forEach(region=>{
+region.history.push(region.count/totalSpins);
+});
+
+updateTable();
+drawChart();
+}
+
+function trackComplementOutcome(outcome){
+
+if(regions.indexOf(outcome)===selectedEventIndex){
+complementACount++;
+}
+
+complementTotalSpins++;
+complementAHistory.push(complementACount/complementTotalSpins);
+complementNotAHistory.push(
+(complementTotalSpins-complementACount)/complementTotalSpins
+);
+}
+
+function recordComplementOutcome(outcome){
+
+trackComplementOutcome(outcome);
+updateComplementTable();
+drawComplementChart();
+}
+
+function drawChart(){
+
+drawConvergenceChart("chart",regions.map(region=>({
+history:region.history,
+color:region.color,
+probability:region.percent/100
+})));
+}
+
+function drawComplementChart(){
+
+const eventRegion=regions[selectedEventIndex];
+
+drawConvergenceChart("complementChart",[
+{
+history:complementAHistory,
+color:eventRegion.color,
+probability:eventRegion.percent/100
+},
+{
+history:complementNotAHistory,
+color:"#f2c94c",
+probability:1-eventRegion.percent/100
+}
+]);
+}
+
+function drawConvergenceChart(canvasId,series){
+
+const canvas=document.getElementById(canvasId);
+const ctx=canvas.getContext("2d");
+const w=canvas.width;
+const h=canvas.height;
+
+ctx.clearRect(0,0,w,h);
+ctx.strokeStyle="#ddd";
+
+for(let i=0;i<=10;i++){
+const y=h-(i/10*h);
+ctx.beginPath();
+ctx.moveTo(0,y);
+ctx.lineTo(w,y);
+ctx.stroke();
+}
+
+function yValue(value){
+return h-value*h;
+}
+
+series.forEach(item=>{
+
+if(item.history.length<2) return;
+
+ctx.beginPath();
+ctx.strokeStyle=item.color;
+ctx.lineWidth=2;
+
+item.history.forEach((value,index)=>{
+const x=index/(item.history.length-1)*w;
+const y=yValue(value);
+
+if(index===0) ctx.moveTo(x,y);
+else ctx.lineTo(x,y);
+});
+
+ctx.stroke();
+});
+
+ctx.setLineDash([6,6]);
+
+series.forEach(item=>{
+ctx.strokeStyle=item.color;
+const y=yValue(item.probability);
+
+ctx.beginPath();
+ctx.moveTo(0,y);
+ctx.lineTo(w,y);
+ctx.stroke();
+});
+
+ctx.setLineDash([]);
+}
+
+function resetSimulation(){
+simulationVersion++;
+totalSpins=0;
+regions.forEach(region=>{
+region.count=0;
+region.history=[];
+});
+
+updateTable();
+drawChart();
+
+document.getElementById("winnerText").textContent="Press Spin";
+}
+
+function resetComplementSimulation(){
+
+complementSimulationVersion++;
+complementTotalSpins=0;
+complementACount=0;
+complementAHistory=[];
+complementNotAHistory=[];
+
+updateComplementTable();
+drawComplementChart();
+document.getElementById("complementWinnerText").textContent="Press Spin";
+}
+
+function changeRegionCount(count){
+
+regionCountSelect.value=String(count);
+complementRegionCountSelect.value=String(count);
+const percentPerRegion=Math.floor(100/count);
+const remainder=100-percentPerRegion*count;
+
+regions=regionDefinitions.slice(0,count).map((region,index)=>({
+...region,
+percent:percentPerRegion+(index===count-1?remainder:0),
+count:0,
+history:[]
+}));
+
+selectedEventIndex=Math.min(selectedEventIndex,count-1);
+buildProbabilityControls();
+drawWheel();
+resetSimulation();
+resetComplementSimulation();
+}
+
+regionCountSelect.addEventListener("change",()=>{
+changeRegionCount(Number(regionCountSelect.value));
+});
+complementRegionCountSelect.addEventListener("change",()=>{
+changeRegionCount(Number(complementRegionCountSelect.value));
+});
+andSectionCountSelect.addEventListener("change",()=>{
+andSectionCount=Number(andSectionCountSelect.value);
+resetAndSimulation();
+updateAndPage();
+});
+andCharacteristicASelect.addEventListener("change",()=>{
+updateAndPage("A");
+});
+andCharacteristicBSelect.addEventListener("change",()=>{
+updateAndPage("B");
+});
+orSectionCountSelect.addEventListener("change",()=>{
+orSectionCount=Number(orSectionCountSelect.value);
+resetOrSimulation();
+updateOrPage();
+});
+orCharacteristicASelect.addEventListener("change",()=>{
+updateOrPage("A");
+});
+orCharacteristicBSelect.addEventListener("change",()=>{
+updateOrPage("B");
+});
+conditionalSectionCountSelect.addEventListener("change",updateConditionalPage);
+conditionalCharacteristicASelect.addEventListener("change",()=>{
+updateConditionalPage("A");
+});
+conditionalCharacteristicBSelect.addEventListener("change",()=>{
+updateConditionalPage("B");
+});
+collapseConditionedSlices.addEventListener("change",updateConditionalPage);
+conditionalConditionSelect.addEventListener("change",updateConditionalPage);
+
+initializeSectionCountSelect(andSectionCountSelect);
+initializeSectionCountSelect(orSectionCountSelect);
+initializeSectionCountSelect(conditionalSectionCountSelect);
+
+buildProbabilityControls();
+updateTable();
+drawWheel();
+updateComplementTable();
+drawChart();
+drawComplementChart();
+updateAndPage();
+updateOrPage();
+updateConditionalPage();
+
+</script>
+
+</body>
+</html>
