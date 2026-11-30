@@ -104,6 +104,25 @@ input{
     margin-top:10px;
 }
 
+.formula-lines{
+    display:table;
+    max-width:100%;
+}
+
+.formula-line{
+    display:table-row;
+}
+
+.formula-line > span{
+    display:table-cell;
+    vertical-align:top;
+}
+
+.formula-line > span:first-child{
+    padding-right:0.4em;
+    text-align:right;
+}
+
 .value{
     font-size:1.8rem;
     font-weight:bold;
@@ -307,6 +326,10 @@ function probabilityOf(event,data){
     return count;
 }
 
+function formatProbability(probability){
+    return `${probability.toFixed(4)} (${(probability*100).toFixed(2)}%)`;
+}
+
 function update(){
 
     clearHighlights();
@@ -340,11 +363,12 @@ function update(){
 
     else if(opValue==="Complement"){
 
-        numerator=total-probabilityOf(A,data);
+        const eventCount=probabilityOf(A,data);
+        numerator=total-eventCount;
 
         highlightComplement(A);
 
-        formula=`P(Not ${A}) = ${numerator}/${total}`;
+        formula=`<div class="formula-lines"><div class="formula-line"><span>P(~${A})</span><span>= 1 - P(${A})</span></div><div class="formula-line"><span></span><span>= 1 - ${eventCount}/${total}</span></div><div class="formula-line"><span></span><span>= ${numerator}/${total}</span></div></div>`;
         description="Complement of Event A";
 
     }
@@ -370,7 +394,7 @@ function update(){
 
         highlightUnion(A,B);
 
-        formula=`P(${A} ∪ ${B}) = (${a}+${b}-${inter})/${total}`;
+        formula=`<div class="formula-lines"><div class="formula-line"><span>P(${A} ∪ ${B})</span><span>= P(${A}) + P(${B}) - P(${A} ∩ ${B})</span></div><div class="formula-line"><span></span><span>= ${a}/${total} + ${b}/${total} - ${inter}/${total}</span></div><div class="formula-line"><span></span><span>= ${numerator}/${total}</span></div></div>`;
         description="Union";
 
     }
@@ -383,11 +407,11 @@ function update(){
         highlightConditional(A,B);
 
         document.getElementById("formula").innerHTML=
-            `P(${A}|${B}) = ${inter}/${denom}`;
+            `<div class="formula-lines"><div class="formula-line"><span>P(${A} | ${B})</span><span>= P(${A} ∩ ${B}) / P(${B})</span></div><div class="formula-line"><span></span><span>= (${inter}/${total}) / (${denom}/${total})</span></div><div class="formula-line"><span></span><span>= ${inter}/${denom}</span></div></div>`;
 
         document.getElementById("answer").innerHTML=
             denom===0 ? "Undefined" :
-            (inter/denom).toFixed(4);
+            formatProbability(inter/denom);
 
         document.getElementById("description").innerHTML=
             "Conditional Probability";
@@ -399,8 +423,7 @@ function update(){
     document.getElementById('formula').innerHTML=formula;
 
     document.getElementById('answer').innerHTML=
-        total===0 ? "0" :
-        (numerator/total).toFixed(4);
+        formatProbability(total===0 ? 0 : numerator/total);
 }
 
 function intersection(A,B,data){
