@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uniform Distribution Explorer</title>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial, Helvetica, sans-serif;
+    background:#f5f6fa;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#2c3e50;
+    margin-bottom:20px;
+}
+
+.card{
+    background:white;
+    border-radius:10px;
+    padding:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.12);
+}
+
+.controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+    justify-content:center;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+.controls label{
+    font-weight:bold;
+}
+
+.controls input{
+    width:100px;
+    padding:6px;
+    margin-left:5px;
+}
+
+button{
+    padding:8px 15px;
+    border:none;
+    border-radius:5px;
+    background:#3498db;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#2980b9;
+}
+
+canvas{
+    width:100%;
+    border:1px solid #ddd;
+    cursor:ew-resize;
+    touch-action:none;
+}
+
+.instructions{
+    text-align:center;
+    color:#555;
+    margin-top:12px;
+}
+
+.results{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:15px;
+    margin-top:20px;
+}
+
+.result-box{
+    background:#eef4ff;
+    border-radius:8px;
+    padding:15px;
+    text-align:center;
+}
+
+.result-title{
+    color:#555;
+    margin-bottom:8px;
+}
+
+.result-value{
+    font-size:1.5em;
+    font-weight:bold;
+    color:#1565c0;
+}
+
+#formula{
+    margin-top:20px;
+    padding:20px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    background:#fafafa;
+    text-align:center;
+    line-height:1.7;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>Uniform Distribution Explorer</h1>
+
+<div class="card">
+
+<div class="controls">
+
+<label>
+Minimum
+<input id="distMin" type="number" value="0">
+</label>
+
+<label>
+Maximum
+<input id="distMax" type="number" value="100">
+</label>
+
+<button onclick="selectMiddle(0.25)">
+Middle 25%
+</button>
+
+<button onclick="selectMiddle(0.50)">
+Middle 50%
+</button>
+
+<button onclick="selectMiddle(0.80)">
+Middle 80%
+</button>
+
+</div>
+
+<canvas id="canvas" width="1100" height="550"></canvas>
+
+<div class="instructions">
+Drag either handle on the x-axis to select an interval.
+</div>
+
+<div class="results">
+
+<div class="result-box">
+<div class="result-title">Lower Bound</div>
+<div id="lowerDisplay" class="result-value"></div>
+</div>
+
+<div class="result-box">
+<div class="result-title">Upper Bound</div>
+<div id="upperDisplay" class="result-value"></div>
+</div>
+
+<div class="result-box">
+<div class="result-title">Probability</div>
+<div id="areaDisplay" class="result-value"></div>
+</div>
+
+<div class="result-box">
+<div class="result-title">Percent</div>
+<div id="percentDisplay" class="result-value"></div>
+</div>
+
+<div class="result-box">
+<div class="result-title">Mean (μ)</div>
+<div id="meanDisplay" class="result-value"></div>
+</div>
+
+<div class="result-box">
+<div class="result-title">SD (σ)</div>
+<div id="sdDisplay" class="result-value"></div>
+</div>
+
+<div class="result-box">
+<div class="result-title">Density f(x)</div>
+<div id="densityDisplay" class="result-value"></div>
+</div>
+
+</div>
+
+<div id="formula"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const margin = 90;
+const axisY = 430;
+
+let lower = 20;
+let upper = 60;
+
+let dragging = null;
+
+function getMin(){
+    return Number(
+        document.getElementById("distMin").value
+    );
+}
+
+function getMax(){
+    return Number(
+        document.getElementById("distMax").value
+    );
+}
+
+function getRange(){
+    return getMax() - getMin();
+}
+
+function density(){
+    return 1 / getRange();
+}
+
+function dataToPixel(x){
+
+    return margin +
+    ((x - getMin()) / getRange()) *
+    (canvas.width - 2 * margin);
+
+}
+
+function pixelToData(px){
+
+    return getMin() +
+    ((px - margin) /
+    (canvas.width - 2 * margin))
+    * getRange();
+}
+
+function axisTickDecimals(){
+    const range=getRange();
+    if(!Number.isFinite(range) || range<=0) return 2;
+
+    const decimalPlaces=
+        Math.ceil(-Math.log10(range/10));
+
+    return Math.max(0,Math.min(6,decimalPlaces));
+}
+
+function formatAxisTick(value){
+    const rounded=Number(value.toFixed(axisTickDecimals()));
+    return Object.is(rounded,-0) ? "0" : String(rounded);
+}
+
+function pointerToCanvasX(event){
+    const rect=canvas.getBoundingClientRect();
+    return (event.clientX-rect.left)*(canvas.width/rect.width);
+}
+
+function drawAxis(){
+
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 2;
+    const fixedVisualHeight=260;
+    const top=axisY-fixedVisualHeight;
+    const dens=density();
+
+    // X axis
+
+    ctx.beginPath();
+    ctx.moveTo(margin, axisY);
+    ctx.lineTo(canvas.width - margin, axisY);
+    ctx.stroke();
+
+    // Y axis
+
+    ctx.beginPath();
+    ctx.moveTo(margin, 70);
+    ctx.lineTo(margin, axisY);
+    ctx.stroke();
+
+    ctx.fillStyle="#000";
+    ctx.textAlign="right";
+
+    ctx.beginPath();
+    ctx.moveTo(margin-5,top);
+    ctx.lineTo(margin,top);
+    ctx.stroke();
+    ctx.fillText(dens.toFixed(4),margin-10,top+5);
+
+    ctx.beginPath();
+    ctx.moveTo(margin-5,top+fixedVisualHeight/2);
+    ctx.lineTo(margin,top+fixedVisualHeight/2);
+    ctx.stroke();
+    ctx.fillText(
+        (dens/2).toFixed(4),
+        margin-10,
+        top+fixedVisualHeight/2+5
+    );
+
+    ctx.beginPath();
+    ctx.moveTo(margin-5,axisY);
+    ctx.lineTo(margin,axisY);
+    ctx.stroke();
+    ctx.fillText("0",margin-10,axisY+5);
+
+    // X-axis ticks
+
+    for(let i=0;i<=10;i++){
+
+        const value =
+            getMin() +
+            (i / 10) * getRange();
+
+        const x =
+            dataToPixel(value);
+
+        ctx.beginPath();
+        ctx.moveTo(x, axisY - 5);
+        ctx.lineTo(x, axisY + 5);
+        ctx.stroke();
+
+        ctx.fillStyle = "#000";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            formatAxisTick(value),
+            x,
+            axisY + 20
+        );
+    }
+
+    ctx.font = "16px Arial";
+
+    ctx.fillText(
+        "x",
+        canvas.width/2,
+        axisY + 50
+    );
+}
+
+function drawDistribution(){
+
+    const min = getMin();
+    const max = getMax();
+
+    const dens = density();
+
+    const left  = dataToPixel(min);
+    const right = dataToPixel(max);
+
+    // The graph height stays constant; density changes the y-axis scale.
+
+    const visualHeight=260;
+
+    const top =
+        axisY - visualHeight;
+
+    const shadeLeft =
+        dataToPixel(lower);
+
+    const shadeRight =
+        dataToPixel(upper);
+
+    // Density label
+
+    ctx.fillStyle = "#000";
+    ctx.textAlign = "right";
+
+    ctx.fillText(
+        "Density",
+        margin - 10,
+        55
+    );
+
+    // Shaded probability area
+
+    ctx.fillStyle =
+        "rgba(52,152,219,0.35)";
+
+    ctx.fillRect(
+        shadeLeft,
+        top,
+        shadeRight - shadeLeft,
+        visualHeight
+    );
+
+    // Rectangle PDF
+
+    ctx.strokeStyle =
+        "#2c3e50";
+
+    ctx.lineWidth = 3;
+
+    ctx.strokeRect(
+        left,
+        top,
+        right - left,
+        visualHeight
+    );
+
+    // Mean
+
+    const mu =
+        (min + max) / 2;
+
+    const muX =
+        dataToPixel(mu);
+
+    ctx.setLineDash([8,6]);
+
+    ctx.strokeStyle =
+        "#e67e22";
+
+    ctx.beginPath();
+    ctx.moveTo(muX, top - 40);
+    ctx.lineTo(muX, axisY);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    ctx.fillStyle =
+        "#e67e22";
+
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "μ",
+        muX,
+        top - 50
+    );
+
+    return {
+        density: dens,
+        top: top
+    };
+}
+
+function drawHandle(value,color,top){
+
+    const x =
+        dataToPixel(value);
+
+    ctx.strokeStyle = color;
+
+    ctx.beginPath();
+    ctx.moveTo(x, axisY);
+    ctx.lineTo(x, top - 10);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+
+    ctx.beginPath();
+    ctx.arc(
+        x,
+        axisY,
+        10,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+}
+
+function updateResults(dens){
+
+    const width =
+        upper - lower;
+
+    const probability =
+        width * dens;
+
+    const mu =
+        (getMin() + getMax()) / 2;
+
+    const sigma =
+        getRange() /
+        Math.sqrt(12);
+
+    document.getElementById(
+        "lowerDisplay"
+    ).textContent =
+        lower.toFixed(2);
+
+    document.getElementById(
+        "upperDisplay"
+    ).textContent =
+        upper.toFixed(2);
+
+    document.getElementById(
+        "areaDisplay"
+    ).textContent =
+        probability.toFixed(4);
+
+    document.getElementById(
+        "percentDisplay"
+    ).textContent =
+        (probability * 100)
+        .toFixed(2) + "%";
+
+    document.getElementById(
+        "meanDisplay"
+    ).textContent =
+        mu.toFixed(2);
+
+    document.getElementById(
+        "sdDisplay"
+    ).textContent =
+        sigma.toFixed(2);
+
+    document.getElementById(
+        "densityDisplay"
+    ).textContent =
+        dens.toFixed(4);
+
+    document.getElementById(
+        "formula"
+    ).innerHTML = `
+        <strong>
+        P(${lower.toFixed(2)} ≤ X ≤ ${upper.toFixed(2)})
+        </strong>
+
+        <br><br>
+
+        Width = ${(upper-lower).toFixed(2)}
+        <br>
+
+        Density = ${dens.toFixed(4)}
+
+        <br><br>
+
+        Area = Width × Density
+
+        <br>
+
+        = ${(upper-lower).toFixed(2)}
+        ×
+        ${dens.toFixed(4)}
+
+        <br>
+
+        = <strong>${probability.toFixed(4)}</strong>
+    `;
+}
+
+function draw(){
+
+    ctx.font="16px Arial";
+
+    const min = getMin();
+    const max = getMax();
+
+    if(max <= min){
+        return;
+    }
+
+    lower = Math.max(min, lower);
+    upper = Math.min(max, upper);
+
+    if(lower >= upper){
+        lower = min + 0.25 * getRange();
+        upper = min + 0.75 * getRange();
+    }
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    drawAxis();
+
+    const info =
+        drawDistribution();
+
+    drawHandle(
+        lower,
+        "#e74c3c",
+        info.top
+    );
+
+    drawHandle(
+        upper,
+        "#27ae60",
+        info.top
+    );
+
+    updateResults(
+        info.density
+    );
+}
+
+function selectMiddle(percent){
+
+    const width =
+        getRange() * percent;
+
+    const center =
+        (getMin() + getMax()) / 2;
+
+    lower =
+        center - width / 2;
+
+    upper =
+        center + width / 2;
+
+    draw();
+}
+
+canvas.addEventListener("pointerdown",e=>{
+    const x=pointerToCanvasX(e);
+    const lowerX=dataToPixel(lower);
+    const upperX=dataToPixel(upper);
+    const lowerDistance=Math.abs(x-lowerX);
+    const upperDistance=Math.abs(x-upperX);
+
+    if(lowerDistance<15 || upperDistance<15){
+        dragging=lowerDistance<=upperDistance ? "lower" : "upper";
+        canvas.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    }
+});
+
+canvas.addEventListener("pointerup",()=>{
+    dragging=null;
+});
+
+canvas.addEventListener("pointercancel",()=>{
+    dragging=null;
+});
+
+canvas.addEventListener("pointermove",e=>{
+    if(!dragging) return;
+
+    let x=pointerToCanvasX(e);
+    x=Math.max(
+        margin,
+        Math.min(canvas.width-margin,x)
+    );
+
+    const value=pixelToData(x);
+
+    if(dragging==="lower"){
+        lower=Math.min(value,upper-0.01);
+    }
+
+    if(dragging==="upper"){
+        upper=Math.max(value,lower+0.01);
+    }
+
+    draw();
+});
+
+document
+.getElementById("distMin")
+.addEventListener(
+    "input",
+    draw
+);
+
+document
+.getElementById("distMax")
+.addEventListener(
+    "input",
+    draw
+);
+
+draw();
+
+</script>
+
+</body>
+</html>

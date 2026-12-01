@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Normal Distribution Explorer</title>
+
+<style>
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    max-width:1200px;
+    margin:20px auto;
+    padding:20px;
+    background:#f5f6fa;
+}
+
+h1{
+    text-align:center;
+    color:#2c3e50;
+}
+
+.controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+    justify-content:center;
+    align-items:center;
+    margin-bottom:15px;
+}
+
+input{
+    width:80px;
+    padding:5px;
+}
+
+button{
+    padding:8px 15px;
+    border:none;
+    border-radius:4px;
+    background:#3498db;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#2980b9;
+}
+
+.card{
+    background:white;
+    border-radius:8px;
+    padding:20px;
+    box-shadow:0 2px 6px rgba(0,0,0,.15);
+}
+
+#canvas{
+    width:100%;
+    border:1px solid #ddd;
+    cursor:ew-resize;
+    touch-action:none;
+}
+
+.results{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:15px;
+    margin-top:20px;
+}
+
+.result-box{
+    background:#eef4ff;
+    padding:15px;
+    border-radius:6px;
+    text-align:center;
+}
+
+.result-value{
+    font-size:1.6em;
+    font-weight:bold;
+    color:#1565c0;
+}
+
+.instructions{
+    margin-top:15px;
+    text-align:center;
+    color:#666;
+}
+</style>
+</head>
+<body>
+
+<h1>Normal Distribution Explorer</h1>
+
+<div class="card">
+
+<div class="controls">
+
+<label>
+Mean (μ):
+<input id="mean" type="number" value="0" step="0.1">
+</label>
+
+<label>
+SD (σ):
+<input id="sd" type="number" value="1" step="0.1" min="0.1">
+</label>
+
+<button onclick="setSigmaRange(1)">±1σ</button>
+<button onclick="setSigmaRange(2)">±2σ</button>
+<button onclick="setSigmaRange(3)">±3σ</button>
+<button onclick="setInfinityRange()">±∞</button>
+<label>
+<input id="symmetric" type="checkbox">
+Symmetric around mean
+</label>
+
+</div>
+
+<canvas id="canvas" width="1100" height="500"></canvas>
+
+<div class="instructions">
+Drag either handle along the x-axis, including the dashed extensions to −∞ and +∞.
+</div>
+
+<div class="results">
+
+<div class="result-box">
+<div>Lower Bound</div>
+<div class="result-value" id="lowerDisplay"></div>
+</div>
+
+<div class="result-box">
+<div>Upper Bound</div>
+<div class="result-value" id="upperDisplay"></div>
+</div>
+
+<div class="result-box">
+<div>Area</div>
+<div class="result-value" id="areaDisplay"></div>
+</div>
+
+<div class="result-box">
+<div>Percent</div>
+<div class="result-value" id="percentDisplay"></div>
+</div>
+
+<div class="result-box">
+<div>Lower z</div>
+<div class="result-value" id="zLowerDisplay"></div>
+</div>
+
+<div class="result-box">
+<div>Upper z</div>
+<div class="result-value" id="zUpperDisplay"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let mean = 0;
+let sd = 1;
+
+let lower = -1;
+let upper = 1;
+
+let dragging = null;
+
+const margin = 70;
+const infinityOffset = 42;
+const graphWidth = canvas.width - margin * 2;
+const graphHeight = 340;
+const axisY = 400;
+
+function erf(x){
+
+const sign = x >= 0 ? 1 : -1;
+x = Math.abs(x);
+
+const a1 = .254829592;
+const a2 = -.284496736;
+const a3 = 1.421413741;
+const a4 = -1.453152027;
+const a5 = 1.061405429;
+const p = .3275911;
+
+const t = 1/(1+p*x);
+
+const y = 1-(((((
+a5*t+a4)*t+a3)*t+a2)*t+a1)*t*Math.exp(-x*x));
+
+return sign*y;
+}
+
+function normalCDF(z){
+    return 0.5*(1+erf(z/Math.sqrt(2)));
+}
+
+function normalPDF(x){
+    return (
+        Math.exp(-0.5*Math.pow((x-mean)/sd,2))
+        /
+        (sd*Math.sqrt(2*Math.PI))
+    );
+}
+
+function xMin(){
+    return mean - 4*sd;
+}
+
+function xMax(){
+    return mean + 4*sd;
+}
+
+function dataToPixel(x){
+    return margin +
+    ((x-xMin())/(xMax()-xMin()))*graphWidth;
+}
+
+function pixelToData(px){
+    return xMin() +
+    ((px-margin)/graphWidth) *
+    (xMax()-xMin());
+}
+
+function pointerToCanvasX(event){
+    const rect=canvas.getBoundingClientRect();
+    return (event.clientX-rect.left)*(canvas.width/rect.width);
+}
+
+function boundToPixel(value){
+    if(value===-Infinity) return margin-infinityOffset;
+    if(value===Infinity) return canvas.width-margin+infinityOffset;
+    return dataToPixel(value);
+}
+
+function yScale(pdf){
+    const peak = normalPDF(mean);
+    return axisY - pdf/peak * graphHeight;
+}
+
+function draw(){
+
+    mean = parseFloat(document.getElementById("mean").value);
+    sd = Math.max(
+        0.1,
+        parseFloat(document.getElementById("sd").value)
+    );
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.strokeStyle="#000";
+    ctx.lineWidth=2;
+
+    ctx.beginPath();
+    ctx.moveTo(margin,axisY);
+    ctx.lineTo(canvas.width-margin,axisY);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.strokeStyle="#555";
+    ctx.lineWidth=2;
+    ctx.setLineDash([6,6]);
+    ctx.beginPath();
+    ctx.moveTo(margin-infinityOffset,axisY);
+    ctx.lineTo(margin,axisY);
+    ctx.moveTo(canvas.width-margin,axisY);
+    ctx.lineTo(canvas.width-margin+infinityOffset,axisY);
+    ctx.stroke();
+    ctx.restore();
+
+    for(let i=0;i<=8;i++){
+
+        const xVal =
+        xMin()+i*((xMax()-xMin())/8);
+
+        const px = dataToPixel(xVal);
+
+        ctx.beginPath();
+        ctx.moveTo(px,axisY-6);
+        ctx.lineTo(px,axisY+6);
+        ctx.stroke();
+
+        ctx.fillStyle="black";
+        ctx.textAlign="center";
+        ctx.fillText(
+            xVal.toFixed(1),
+            px,
+            axisY+24
+        );
+    }
+
+    ctx.fillStyle="black";
+    ctx.textAlign="center";
+    ctx.fillText("−∞",margin-infinityOffset,axisY+24);
+    ctx.fillText(
+        "+∞",
+        canvas.width-margin+infinityOffset,
+        axisY+24
+    );
+
+    const fillLower=Math.max(lower,xMin());
+    const fillUpper=Math.min(upper,xMax());
+
+    if(fillLower<=fillUpper){
+        ctx.fillStyle="rgba(52,152,219,.35)";
+        ctx.beginPath();
+        ctx.moveTo(dataToPixel(fillLower),axisY);
+        ctx.lineTo(
+            dataToPixel(fillLower),
+            yScale(normalPDF(fillLower))
+        );
+
+        for(let i=0;i<=1000;i++){
+            const x=xMin()+i*(xMax()-xMin())/1000;
+            if(x<=fillLower || x>=fillUpper) continue;
+
+            ctx.lineTo(
+                dataToPixel(x),
+                yScale(normalPDF(x))
+            );
+        }
+
+        ctx.lineTo(
+            dataToPixel(fillUpper),
+            yScale(normalPDF(fillUpper))
+        );
+        ctx.lineTo(dataToPixel(fillUpper),axisY);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.strokeStyle="#2c3e50";
+    ctx.lineWidth=3;
+    ctx.beginPath();
+
+    for(let i=0;i<=1000;i++){
+
+        const x =
+        xMin()+i*(xMax()-xMin())/1000;
+
+        const px=dataToPixel(x);
+        const py=yScale(normalPDF(x));
+
+        if(i===0){
+            ctx.moveTo(px,py);
+        }else{
+            ctx.lineTo(px,py);
+        }
+    }
+
+    ctx.stroke();
+
+    drawHandle(lower,"#e74c3c");
+    drawHandle(upper,"#27ae60");
+
+    updateResults();
+}
+
+function drawHandle(value,color){
+
+    const px=boundToPixel(value);
+
+    ctx.strokeStyle=color;
+    ctx.lineWidth=2;
+
+    if(Number.isFinite(value)){
+        const py=yScale(normalPDF(value));
+        ctx.beginPath();
+        ctx.moveTo(px,axisY);
+        ctx.lineTo(px,py);
+        ctx.stroke();
+    }
+
+    ctx.fillStyle=color;
+
+    ctx.beginPath();
+    ctx.arc(px,axisY,10,0,Math.PI*2);
+    ctx.fill();
+}
+
+function updateResults(){
+
+    const zLower=(lower-mean)/sd;
+    const zUpper=(upper-mean)/sd;
+
+    const area=
+    normalCDF(zUpper)-normalCDF(zLower);
+
+    document.getElementById("lowerDisplay")
+        .textContent=formatBound(lower);
+
+    document.getElementById("upperDisplay")
+        .textContent=formatBound(upper);
+
+    document.getElementById("areaDisplay")
+        .textContent=area.toFixed(4);
+
+    document.getElementById("percentDisplay")
+        .textContent=
+        (area*100).toFixed(2)+"%";
+
+    document.getElementById("zLowerDisplay")
+        .textContent=formatBound(zLower);
+
+    document.getElementById("zUpperDisplay")
+        .textContent=formatBound(zUpper);
+}
+
+function formatBound(value){
+    if(value===-Infinity) return "−∞";
+    if(value===Infinity) return "+∞";
+    return value.toFixed(2);
+}
+
+function setSigmaRange(k){
+
+    mean =
+    parseFloat(
+        document.getElementById("mean").value
+    );
+
+    sd =
+    parseFloat(
+        document.getElementById("sd").value
+    );
+
+    lower=mean-k*sd;
+    upper=mean+k*sd;
+
+    draw();
+}
+
+function setInfinityRange(){
+    lower=-Infinity;
+    upper=Infinity;
+    draw();
+}
+
+function applySymmetry(){
+    const symmetric=document.getElementById("symmetric").checked;
+    if(!symmetric) return;
+
+    if(lower===-Infinity && upper===Infinity) return;
+
+    if(Number.isFinite(lower) && Number.isFinite(upper)){
+        const radius=Math.max(
+            Math.abs(lower-mean),
+            Math.abs(upper-mean)
+        );
+        lower=mean-radius;
+        upper=mean+radius;
+    }
+}
+
+document
+.getElementById("symmetric")
+.addEventListener("change",()=>{
+    applySymmetry();
+    draw();
+});
+
+canvas.addEventListener("pointerdown",e=>{
+    const x=pointerToCanvasX(e);
+    const lowerPx=boundToPixel(lower);
+    const upperPx=boundToPixel(upper);
+    const lowerDistance=Math.abs(x-lowerPx);
+    const upperDistance=Math.abs(x-upperPx);
+
+    if(lowerDistance<15 || upperDistance<15){
+        dragging=lowerDistance<=upperDistance ? "lower" : "upper";
+        canvas.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    }
+});
+
+canvas.addEventListener("pointerup",()=>{
+    dragging=null;
+});
+
+canvas.addEventListener("pointercancel",()=>{
+    dragging=null;
+});
+
+canvas.addEventListener("pointermove",e=>{
+
+    if(!dragging) return;
+
+    const leftInfinityX=margin-infinityOffset;
+    const rightInfinityX=canvas.width-margin+infinityOffset;
+    let x=pointerToCanvasX(e);
+
+    x=Math.max(
+        leftInfinityX,
+        Math.min(rightInfinityX,x)
+    );
+
+    const value=
+        x<=leftInfinityX ? -Infinity :
+        x>=rightInfinityX ? Infinity :
+        pixelToData(x);
+
+    if(dragging==="lower"){
+        if(document.getElementById("symmetric").checked){
+            if(value===-Infinity){
+                lower=-Infinity;
+                upper=Infinity;
+            }else{
+                const finiteValue=Math.min(value,mean-.01);
+                const radius=mean-finiteValue;
+                lower=mean-radius;
+                upper=mean+radius;
+            }
+        }else{
+            const maxLower=upper===Infinity
+                ? pixelToData(rightInfinityX-1)
+                : upper-.01;
+            lower=value===-Infinity
+                ? -Infinity
+                : Math.min(value,maxLower);
+        }
+    }
+
+    if(dragging==="upper"){
+        if(document.getElementById("symmetric").checked){
+            if(value===Infinity){
+                lower=-Infinity;
+                upper=Infinity;
+            }else{
+                const finiteValue=Math.max(value,mean+.01);
+                const radius=finiteValue-mean;
+                lower=mean-radius;
+                upper=mean+radius;
+            }
+        }else{
+            const minUpper=lower===-Infinity
+                ? pixelToData(leftInfinityX+1)
+                : lower+.01;
+            upper=value===Infinity
+                ? Infinity
+                : Math.max(value,minUpper);
+        }
+    }
+
+    draw();
+});
+
+document
+.getElementById("mean")
+.addEventListener("input",()=>{
+    if(document.getElementById("symmetric").checked){
+        const newMean=parseFloat(
+            document.getElementById("mean").value
+        );
+
+        if(Number.isFinite(newMean)){
+            const delta=newMean-mean;
+
+            if(Number.isFinite(lower)){
+                lower+=delta;
+            }
+            if(Number.isFinite(upper)){
+                upper+=delta;
+            }
+        }
+    }
+    draw();
+});
+
+document
+.getElementById("sd")
+.addEventListener("input",draw);
+
+draw();
+
+</script>
+
+</body>
+</html>
